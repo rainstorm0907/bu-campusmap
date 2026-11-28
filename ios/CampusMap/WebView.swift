@@ -34,6 +34,17 @@ struct WebView: UIViewRepresentable {
             root.addSubview(map.view)
         }
 
+        // 앱을 켤 때 웹 오프닝(web/index.html #splash)이 그려지기 전에 지도가 먼저 비치지 않게 잠깐 흰 화면으로 가림
+        if let map {
+            let cover = UIView(frame: root.bounds)
+            cover.backgroundColor = .white
+            cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            root.addSubview(cover)
+            map.cover = cover
+            // 혹시 웹에서 신호가 안 오면 4초 뒤에 걷음
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak map] in map?.hideCover() }
+        }
+
         let webView = PassthroughWebView(frame: root.bounds, configuration: config)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.scrollView.contentInsetAdjustmentBehavior = .never

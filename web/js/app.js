@@ -225,7 +225,7 @@
   const md = (s) => { const [, m, d] = s.split("-").map(Number); return `${m}/${d}`; };
   const daysTo = (s) => Math.round((new Date(`${s}T00:00`) - new Date(`${today()}T00:00`)) / 86400000);
   const dLabel = (n) => (n === 0 ? "D-DAY" : `D-${n}`);
-  const URGENT_DAYS = 3; // 마감까지 며칠 남으면 "마감 임박" 카드로 올릴지
+  const URGENT_DAYS = 7; // 마감까지 며칠 남으면 "마감 임박" 카드로 올릴지
   const isUrgent = (e) => e.end && daysTo(e.end) >= 0 && daysTo(e.end) <= URGENT_DAYS && (!e.start || e.start <= today());
   /** 목록에 보일 날짜와 설명: 아직 안 시작했으면 시작일, 진행 중이면 마감일 */
   function eventWhen(e) {
@@ -250,13 +250,64 @@
 
   function upcomingList(list) {
     const now = today();
-    const rows = list.filter((e) => (e.end || e.start) >= now && !isUrgent(e))
+    const rows = list.filter((e) => (e.end || e.start) >= now && !isUrgent(e)) // 마감 임박 카드에 나온 건 빼기
       .map((e) => ({ e, w: eventWhen(e) }))
       .sort((x, y) => x.w.date.localeCompare(y.w.date));
-    const shown = state.homeAll ? rows : rows.slice(0, 4);
-    return `<div class="head sec"><h3>다가오는 일정</h3>${rows.length > 4 ? `<button class="more" data-act="home-all">${state.homeAll ? "접기" : "전체 보기"}</button>` : ""}</div>
+    const shown = rows.slice(0, 4);
+    return `<div class="head sec"><h3>다가오는 일정</h3><button class="more" data-act="schedule">전체 보기</button></div>
       <ul class="erows">${shown.map(({ e, w }) => `<li><span class="k">${md(w.date)}</span><div><p>${esc(e.title)}</p>${w.sub ? `<small>${esc(w.sub)}</small>` : ""}</div>
-        <i class="thumb" style="background:${EVENT_CATS[e.cat].bg}"></i></li>`).join("") || `<li class="empty">다가오는 일정이 없어요</li>`}</ul>`;
+        <span class="ecat ${e.cat}">${esc(EVENT_CATS[e.cat]?.label || "")}</span></li>`).join("") || `<li class="empty">다가오는 일정이 없어요</li>`}</ul>`;
+  }
+
+  /* ---------- 전체 일정: 달별로 넘겨 보기 ---------- */
+  function scheduleMonths(list) {
+    const keys = new Set();
+    list.forEach((e) => {
+      const a = parseYmd(e.start || e.end), z = parseYmd(e.end || e.start);
+      for (let d = new Date(a.getFullYear(), a.getMonth(), 1); d <= z; d.setMonth(d.getMonth() + 1)) keys.add(ymd(d).slice(0, 7));
+    });
+    return [...keys].sort();
+  }
+  function viewSchedule() {
+    const list = EVENTS;
+    const months = scheduleMonths(list);
+    const nowKey = today().slice(0, 7);
+    let cur = state.schMonth || (months.includes(nowKey) ? nowKey : months.find((k) => k >= nowKey) || months[months.length - 1]);
+    if (cur && !months.includes(cur)) cur = months.find((k) => k >= cur) || months[months.length - 1];
+    state.schMonth = cur;
+    const i = months.indexOf(cur);
+    const [y, m] = (cur || nowKey).split("-").map(Number);
+    const mStart = `${cur}-01`, mEnd = ymd(new Date(y, m, 0));
+    const now = today();
+    // 이 달에 걸친 일정을 날짜별로 (전 달부터 이어지는 건 1일에)
+    const groups = new Map();
+    list.filter((e) => (e.start || e.end) <= mEnd && (e.end || e.start) >= mStart)
+      .sort((a, b) => (a.start || a.end).localeCompare(b.start || b.end))
+      .forEach((e) => {
+        const day = (e.start || e.end) < mStart ? mStart : e.start || e.end;
+        (groups.get(day) || groups.set(day, []).get(day)).push(e);
+      });
+    const range = (e) => (e.start && e.end ? `${md(e.start)} ~ ${md(e.end)}` : e.end && !e.start ? `${md(e.end)}까지` : "");
+    const rows = [...groups].map(([day, evs]) => {
+      const d = parseYmd(day);
+      const past = evs.every((e) => (e.end || e.start) < now);
+      return `<li class="sday${day === now ? " today" : ""}${past ? " past" : ""}">
+        <div class="sdate"><b>${d.getDate()}</b><span>${DAY_KO[d.getDay()].slice(0, 1)}</span></div>
+        <div class="sitems">${evs.map((e) => {
+          const end = e.end || e.start;
+          const n = daysTo(e.start && e.start > now ? e.start : end);
+          const badge = end < now ? "" : e.start && e.start <= now && e.end ? `<span class="sbadge on">진행 중</span>` : `<span class="sbadge">${dLabel(n)}</span>`;
+          return `<div class="sitem"><p>${esc(e.title)}</p><small><span class="ecat ${e.cat}">${esc(EVENT_CATS[e.cat]?.label || "")}</span>${range(e)}${e.due ? ` ${esc(e.due)}` : ""}${e.place ? ` ${esc(e.place)}` : ""}</small>${badge}</div>`;
+        }).join("")}</div></li>`;
+    }).join("");
+    return `<div class="pagehead"><button class="back" data-act="schedule-back" aria-label="뒤로">${ICON.back}</button><h2>전체 일정</h2></div>
+      <div class="smonth">
+        <button data-act="sch-month" data-m="${months[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="이전 달">${ICON.back}</button>
+        <b>${y}년 ${m}월</b>
+        <button data-act="sch-month" data-m="${months[i + 1] || ""}" class="flip" ${i < months.length - 1 ? "" : "disabled"} aria-label="다음 달">${ICON.back}</button>
+      </div>
+      <div class="spills">${months.map((k) => `<button data-act="sch-month" data-m="${k}" class="${k === cur ? "on" : ""}">${Number(k.slice(5))}월</button>`).join("")}</div>
+      <ul class="sched">${rows || `<li class="empty">이 달에는 일정이 없어요</li>`}</ul>`;
   }
 
   /** 학사: 달력 + 그 달 학사 일정 */
@@ -304,12 +355,9 @@
 
   function viewHome() {
     const d = new Date();
-    const tab = state.homeTab;
-    const list = tab === "all" ? EVENTS : EVENTS.filter((e) => e.cat === tab);
-    const inner = tab === "academic" ? academicView() : urgentCards(list) + upcomingList(list);
+    // 분류 버튼 없이 다가오는 일정만. 전체는 "전체 보기"(달별 화면)에서
     return `<div class="head home-head"><h2>곧 있을 일들</h2><span class="quiet">${d.getMonth() + 1}월 ${d.getDate()}일 ${DAY_KO[d.getDay()]}</span></div>
-      <div class="etabs">${HOME_TABS.map(([k, l]) => `<button data-act="home-tab" data-t="${k}" class="${tab === k ? `on${k === "all" ? " dark" : ""}` : ""}">${l}</button>`).join("")}</div>
-      ${inner}`;
+      ${urgentCards(EVENTS)}${upcomingList(EVENTS)}`;
   }
 
   /* ---------- 목록: 분류, 검색 ---------- */
@@ -828,6 +876,9 @@
       const last = out[out.length - 1];
       if (!f && b.levels && last && !last.f) { last.lo = n; continue; }
       if (!f && !b.levels) continue;
+      // 바로 위층과 내용이 같으면 한 줄로 묶음 (예: 2–5F 도서관)
+      const sig = (x) => x && JSON.stringify([x.facilities, x.places || [], x.note || ""]);
+      if (f && last?.f && last.lo === n + (n === -1 ? 2 : 1) && sig(last.f) === sig(f)) { last.lo = n; continue; }
       out.push({ hi: n, lo: n, f });
     }
     return out;
@@ -906,7 +957,7 @@
   function renderSheet() {
     const v = state.view;
     const b = v.id && buildingById(v.id);
-    const html = v.kind === "nav" ? viewNav() : v.kind === "route" ? viewRoute() : v.kind === "list" ? viewList() : v.kind === "summary" && b ? viewSummary(b) : v.kind === "page" && b ? viewPage(b) : viewHome();
+    const html = v.kind === "schedule" ? viewSchedule() : v.kind === "nav" ? viewNav() : v.kind === "route" ? viewRoute() : v.kind === "list" ? viewList() : v.kind === "summary" && b ? viewSummary(b) : v.kind === "page" && b ? viewPage(b) : viewHome();
     body.innerHTML = `<div class="sheet-inner">${html}</div>`;
     sheet.dataset.view = v.kind;
     syncRouteWatch();
@@ -929,7 +980,6 @@
     convenience: ["#03C75A", "M3 9l2-5h14l2 5v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 13h14v8H5z"],
     cafe: ["#A0612B", "M4 6h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 8h2a2 2 0 0 1 0 4h-2zM4 19h14v2H4z"],
     atm: ["#475569", "M2 5h20v14H2zm2 4v2h16V9zm2 6v2h5v-2z"],
-    lounge: ["#8B5CF6", "M4 10a2 2 0 0 1 2 2v3h12v-3a2 2 0 1 1 4 0v7h-2v-2H4v2H2v-7a2 2 0 0 1 2-2zm3-5h10a2 2 0 0 1 2 2v3a3 3 0 0 0-2 2v1H7v-1a3 3 0 0 0-2-2V7a2 2 0 0 1 2-2z"],
     restroom: ["#0EA5E9", "M7 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm10 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 8h4l1 7H9v7H5v-7H4zm10 0h4l2 9h-3v5h-4v-5h-3z"],
     water: ["#06B6D4", "M12 2s7 7.6 7 12a7 7 0 0 1-14 0c0-4.4 7-12 7-12z"],
     lost: ["#8B5CF6", "M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"],
@@ -1042,6 +1092,10 @@
       case "back": return Sheet.set("half");
       case "home-tab": state.homeTab = d.t; state.homeAll = false; state.calDay = null; return renderSheet();
       case "home-all": state.homeAll = !state.homeAll; return renderSheet();
+      case "schedule": state.view = { kind: "schedule" }; state.schMonth = null; renderSheet(); body.scrollTop = 0; return Sheet.set("full");
+      case "schedule-back": state.view = { kind: "home" }; renderSheet(); return Sheet.set("half");
+      case "sch-tab": state.homeTab = d.t; state.schMonth = state.schMonth || null; renderSheet(); return;
+      case "sch-month": if (d.m) { state.schMonth = d.m; renderSheet(); body.scrollTop = 0; } return;
       case "cal-move": state.calMonth = new Date(state.calMonth.getFullYear(), state.calMonth.getMonth() + Number(d.n), 1); state.calDay = null; return renderSheet();
       case "cal-day": state.calDay = state.calDay === d.d ? null : d.d; return renderSheet();
       case "page-tab": state.pageTab = d.p; state.floorIdx = 0; renderSheet(); body.scrollTop = 0; return;
@@ -1378,6 +1432,7 @@
   $("#chatFab").addEventListener("click", () => (isChatOpen() ? closeChat() : openChat()));
   $("#chatClose").addEventListener("click", closeChat);
   $("#chatReset").addEventListener("click", () => {
+    CampusBot.reset();
     chatHistory = [];
     Local.save("chatHistory", chatHistory);
     renderChat();
@@ -1456,7 +1511,8 @@
     render();
     Sheet.set("half"); // 앱을 켤 때마다 시트는 반쯤
     CampusMap.setMarkers(BUILDINGS, (b) => onMarker(b));
-    locate(true);
+    // 위치 권한 창이 오프닝을 덮지 않게, 오프닝이 끝난 뒤에 위치를 물음
+    setTimeout(() => locate(true), document.getElementById("splash") ? 3400 : 0);
     window.addEventListener("resize", () => Sheet.set(Sheet.st));
 
     // 메뉴 최신화: 5분마다 + 앱/탭으로 돌아올 때 (관리자 수정 / 날짜 변경 반영)

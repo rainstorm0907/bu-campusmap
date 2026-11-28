@@ -145,7 +145,7 @@ const CampusMap = (() => {
    * ---------------------------------------------------------- */
   const NativeEngine = (() => {
     const post = (msg) => window.webkit.messageHandlers.campusMap.postMessage(msg);
-    const HIT = ".top > *, .fab, #sheet, #fixReport, #chatPanel";
+    const HIT = "#splash, .top > *, .fab, #sheet, #fixReport, #chatPanel";
     let taps = {};
     let fitted = false;
     let observer = null, raf = 0, until = 0, last = "";
