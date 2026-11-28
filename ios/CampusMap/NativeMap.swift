@@ -21,6 +21,13 @@ final class NativeMap: NSObject, WKScriptMessageHandler, NMFMapViewTouchDelegate
 
     let view = NMFMapView()
     weak var webView: PassthroughWebView?
+    /// 앱을 켤 때 지도를 가리는 흰 화면 (WebView.swift). 웹 오프닝이 그려지면 "splash" 로 걷음
+    weak var cover: UIView?
+    func hideCover() {
+        guard let cover else { return }
+        self.cover = nil
+        UIView.animate(withDuration: 0.15, animations: { cover.alpha = 0 }) { _ in cover.removeFromSuperview() }
+    }
     private var markers: [String: NMFMarker] = [:]
     private var lineOverlays: [NMFOverlay] = []
     private var logo: NMFMarker?
@@ -42,6 +49,8 @@ final class NativeMap: NSObject, WKScriptMessageHandler, NMFMapViewTouchDelegate
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let cmd = body["cmd"] as? String else { return }
         switch cmd {
+        case "splash":
+            hideCover()
         case "ready":
             if authFailed { js("failed()") }
         case "hit":

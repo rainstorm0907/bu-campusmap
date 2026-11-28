@@ -75,8 +75,13 @@ const CampusBot = (() => {
 
   function answerMenu(t, ctx) {
     const { day, label } = parseDay(t);
-    const meal = has(t, ["저녁", "석식"]) ? "dinner" : has(t, ["점심", "중식"]) ? "lunch" : U.currentMeal();
+    const said = has(t, ["저녁", "석식"]) ? "dinner" : has(t, ["점심", "중식"]) ? "lunch" : null;
+    let meal = said || U.currentMeal();
+    // 끼니를 말하지 않았고 지금 끼니 메뉴가 없으면 다른 끼니로 (예: 저녁 시간인데 점심만 운영)
+    if (!said && !CAFETERIAS.some((c) => U.getMenu(c, day, meal).length)) meal = meal === "lunch" ? "dinner" : "lunch";
     const mealLabel = meal === "lunch" ? "점심" : "저녁";
+    memory.topic = "menu";
+    memory.dayLabel = label;
     if (day === 0 || day === 6) {
       return { text: `${label}은 주말이라 학식을 운영하지 않아요.`, chips: ["월요일 점심 메뉴", "이번 주 메뉴", "가까운 편의점"] };
     }
@@ -256,15 +261,50 @@ const CampusBot = (() => {
     });
     return found.sort((a, c) => a.pos - c.pos).map((x) => x.b);
   }
-  async function answerRoute(t, ctx) {
+  /* 대화 기억: 앞에서 물어본 것(되묻는 중인 길찾기, 마지막 건물, 마지막 학식 날짜)을 다음 말에 이어 씀 */
+  const memory = { topic: null, building: null, dayLabel: null, pending: null };
+  function reset() { Object.assign(memory, { topic: null, building: null, dayLabel: null, pending: null }); }
+  const ME_WORDS = ["내위치", "내가있는", "현재위치", "지금위치", "여기서", "나있는", "제위치", "지금있는", "내자리"];
+  const ROUTE_WORDS = ["까지", "가는길", "가려면", "얼마나걸", "몇분", "걸려", "어떻게가", "길알려", "길찾", "가는방법", "이동"];
+  const mePoint = (ctx) => (ctx.userPos ? { ...ctx.userPos, id: "me", name: "현재 위치" } : null);
+  const popular = (skip) => ["진리관", "학생복지관", "백석학술정보관", "본부동", "백석생활관"].filter((n) => !skip.includes(n)).slice(0, 3);
+
+  /** 문장에서 출발, 도착 찾기. "본부동에서" → 출발, 그냥 "본부동" → 도착, "내 위치에서" → 현재 위치 */
+  function routeSlots(t) {
     const list = buildingsInText(t);
-    let from = list[0], to = list[1];
-    if (list.length === 1) {
-      to = list[0];
-      from = ctx.userPos ? { ...ctx.userPos, id: "me", name: "내 위치" } : bById(ctx.currentBuildingId);
-      if (!from || from.id === to.id) return { text: `어디서 출발하는지 알려주세요. 예) 진리관에서 ${to.name}까지 얼마나 걸려?`, needsLocation: !ctx.userPos };
+    let from = null, to = null;
+    if (list.length >= 2) [from, to] = list;
+    else if (list.length === 1) {
+      const b = list[0];
+      const isFrom = [b.name, ...(b.aliases || [])].some((n) => n && t.includes(`${squash(n)}에서`));
+      if (isFrom) from = b; else to = b;
     }
-    if (!from || !to) return null;
+    if (!from && has(t, ME_WORDS)) from = "me";
+    return { from, to };
+  }
+
+  /** 출발, 도착이 다 있으면 답하고, 모자라면 되묻고 기억해 둠 */
+  async function answerRoute(slots, ctx) {
+    let { from, to } = slots;
+    const idOf = (x) => (x === "me" ? "me" : x?.id || null);
+    if (from === "me" && !mePoint(ctx)) {
+      memory.pending = { type: "route", from: "me", to: idOf(to) };
+      return { text: "현재 위치를 알아야 해요. 아래 버튼으로 위치를 허용하거나, 지금 있는 건물 이름을 알려주세요.", needsLocation: true, chips: popular([]) };
+    }
+    if (from === "me") from = mePoint(ctx);
+    if (!from && !to) return null;
+    if (!to) {
+      memory.pending = { type: "route", from: idOf(from), to: null };
+      return { text: `${from.name}에서 어디로 가세요? 도착할 건물을 알려주세요.`, chips: popular([from.name]) };
+    }
+    if (!from) {
+      memory.pending = { type: "route", from: null, to: to.id };
+      return { text: `${to.name}까지 가는 길이네요. 어디서 출발하세요?`, chips: ["현재 위치에서", ...popular([to.name])] };
+    }
+    memory.pending = null;
+    if (from.id === to.id) return { text: `이미 ${to.name}에 있어요. 다른 건물을 알려주세요.`, chips: popular([to.name]) };
+    memory.topic = "route";
+    memory.building = to;
     const r = U.routeEstimate(from, to);
     const walk = typeof CampusWalk !== "undefined" ? CampusWalk.route(from, to) : null;
     if (walk) r.walkMin = walk.minutes;
@@ -276,11 +316,40 @@ const CampusBot = (() => {
         live = true;
       } catch { /* 네이버 값을 못 받으면 예상값 */ }
     }
+    const back = from.id === "me" ? [] : [`${to.name}에서 ${from.name}까지`];
     return {
       text: `${from.name}에서 ${to.name}까지 걸어서 약 ${r.walkMin}분, 차로 약 ${r.carMin}분이에요.${walk?.via.length ? `\n걸어갈 때는 ${walk.via.join(", ")} 앞을 지나가요.` : ""}${live ? "\n차량은 네이버 실시간 교통 기준이에요." : ""}`,
       cards: [{ kind: "route", from: from.name, to: to.name, fromId: from.id, toId: to.id, walk: r.walkMin, car: r.carMin, live }],
-      chips: [`${to.name}에서 ${from.name}까지`, "가장 가까운 식당"],
+      chips: [...back, `${to.name} 층별 안내`, "가장 가까운 식당"],
     };
+  }
+
+  /** 되묻는 중인 길찾기에 대한 대답이면 이어서 처리 ("본부동이야", "현재 위치에서", "취소") */
+  const NEW_TOPIC = ["학식", "메뉴", "밥", "편의점", "atm", "은행", "일정", "마감", "분실", "프린터", "카페", "정수기", "몇시", "층별", "안녕", "도움"];
+  function continuePending(t, ctx) {
+    const p = memory.pending;
+    if (!p || p.type !== "route") return null;
+    if (has(t, ["취소", "됐어", "그만", "아니야", "몰라"])) {
+      memory.pending = null;
+      return { text: "알겠어요. 다른 게 궁금하면 물어보세요.", chips: HELP_CHIPS };
+    }
+    const list = buildingsInText(t);
+    const meWord = has(t, ME_WORDS);
+    // 길찾기 문장을 새로 말했거나 다른 주제면 되묻기는 잊고 새 질문으로
+    if (list.length >= 2 || has(t, NEW_TOPIC) || has(t, ROUTE_WORDS) || (!list.length && !meWord)) {
+      memory.pending = null; // 다른 질문으로 넘어감
+      return null;
+    }
+    const pick = list.length && !(meWord && !p.from) ? list[0] : "me";
+    const known = (id) => (id === "me" ? "me" : id ? bById(id) : null);
+    const slots = { from: known(p.from), to: known(p.to) };
+    // 현재 위치를 몰라서 되물은 거면, 대답한 건물이 출발지
+    if (p.from === "me" && !ctx.userPos && pick !== "me") slots.from = pick;
+    // "본부동에서" 처럼 '에서'가 붙으면 출발, 아니면 비어 있는 칸
+    else if (pick !== "me" && t.includes(`${squash(pick.name)}에서`)) slots.from = pick;
+    else if (!slots.from) slots.from = pick;
+    else slots.to = pick;
+    return answerRoute(slots, ctx);
   }
 
   function findBuilding(t, ctx) {
@@ -296,10 +365,12 @@ const CampusBot = (() => {
     }));
     const type = BUILDING_TYPES[b.type]?.[1] || "";
     const d = !ctx.userPos && b.id === ctx.currentBuildingId ? null : distOf(ctx, b);
+    memory.topic = "building";
+    memory.building = b;
     return {
       text: `${b.name} 층별 안내예요.`,
       cards: [{ kind: "building", name: b.name, type, dist: d, crowd: b.crowd?.label || "", floors, buildingId: b.id }],
-      chips: ["가장 가까운 식당", "프린터 어디 있어?", "다가오는 일정"],
+      chips: [`${b.name}까지 얼마나 걸려?`, "가장 가까운 식당", "프린터 어디 있어?"],
     };
   }
 
@@ -335,6 +406,37 @@ const CampusBot = (() => {
     return { text: `${what}이에요.`, cards: [{ kind: "events", rows }], chips: ["마감 임박한 거", "축제 일정", "동아리 일정"] };
   }
 
+  /** 일정 이름으로 찾기: "기말고사 언제야?", "방학 언제 시작해?", "수강신청 언제야?" */
+  const EVENT_KEYS = { 기말: "기말", 중간: "중간", 시험: "고사", 종강: "종강", 개강: "개강", 방학: "방학", 계절학기: "계절학기",
+    수강신청: "수강신청", 수강정정: "정정", 정정: "정정", 등록: "등록", 성적: "성적", 입학식: "입학식", 학위수여: "학위수여", 졸업식: "학위수여", 졸업: "졸업",
+    축제: "축전", 설: "설연휴", 추석: "추석", 성탄: "성탄", 크리스마스: "성탄", 재입학: "재입학", 전공변경: "전공변경", 전과: "전부(과)",
+    강의평가: "강의평가", 보강: "보강", 개교: "개교", 휴일: "휴일" };
+  function answerEventSearch(t) {
+    let keys = Object.keys(EVENT_KEYS).filter((k) => t.includes(k));
+    keys = keys.filter((k) => !keys.some((o) => o !== k && o.includes(k))); // "졸업식"이면 "졸업"은 빼기
+    if (!keys.length) return null;
+    const all = typeof EVENTS !== "undefined" ? EVENTS : [];
+    const hit = all.filter((e) => keys.some((k) => squash(e.title).includes(squash(EVENT_KEYS[k]))));
+    if (!hit.length) return { text: `"${keys.join(", ")}" 일정은 학사일정에 없어요.`, chips: ["다가오는 일정", "마감 임박한 거"] };
+    const today = ymd(new Date());
+    const upcoming = hit.filter((e) => eventDate(e) >= today).sort((a, b) => (a.start || a.end).localeCompare(b.start || b.end));
+    const list = upcoming.length ? upcoming : hit.sort((a, b) => eventDate(b).localeCompare(eventDate(a))).slice(0, 1);
+    const md = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
+    const when = (e) => (e.start && e.end ? `${md(e.start)}부터 ${md(e.end)}까지` : md(e.start || e.end));
+    const ending = (e, past) => (e.start && e.end ? (past ? "였어요" : "예요") : past ? "이었어요" : "이에요"); // 까지예요 / 27일이에요
+    const first = list[0];
+    const rows = list.map((e) => {
+      const d = dday(e);
+      return { kind: "event", title: e.title, sub: when(e), dday: d < 0 ? "지남" : d === 0 ? "오늘" : `D-${d}`, urgent: d >= 0 && d <= 3, cat: EVENT_CATS[e.cat]?.label || "" };
+    });
+    memory.topic = "event";
+    return {
+      text: `${first.title}${josa(first.title.replace(/\)$/, ""), "은", "는")} ${when(first)}${ending(first, !upcoming.length)}.${upcoming.length ? "" : " 이미 지났어요."}`,
+      cards: [{ kind: "events", rows }],
+      chips: ["다가오는 일정", "마감 임박한 거"],
+    };
+  }
+
   function answerLost(ctx) {
     const items = (ctx.lostItems || []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
     if (!items.length) return { text: "등록된 분실물이 아직 없어요. 물건을 잃어버렸거나 주웠다면 분실물 탭에서 등록할 수 있어요.", chips: ["다가오는 일정"] };
@@ -354,14 +456,27 @@ const CampusBot = (() => {
   /* ---------------- 메인 ---------------- */
 
   function localReply(text, ctx) {
-    const t = squash(text);
+    let t = squash(text);
     if (!t) return null;
+
+    // 되묻던 길찾기에 대한 대답
+    const cont = continuePending(t, ctx);
+    if (cont) return cont;
+    // "거기", "그 건물" → 마지막에 이야기한 건물
+    if (memory.building) t = t.replace(/거기|그곳|그건물|그쪽|그데/g, squash(memory.building.name));
+    // 학식 이어 묻기: "내일은?", "저녁은?"
+    if (memory.topic === "menu" && t.length <= 10 && has(t, ["내일", "모레", "오늘", "점심", "저녁", "요일"])) {
+      const hasDay = has(t, ["내일", "모레", "오늘", "요일"]);
+      return answerMenu(hasDay ? t : `${squash(memory.dayLabel || "")}${t}`, ctx);
+    }
 
     if (has(t, ["안녕", "하이", "hello", "hi", "반가"])) return { text: "안녕하세요. 학식, 시설 위치, 학사 일정, 분실물을 물어보세요.", chips: HELP_CHIPS };
     if (has(t, ["도움", "뭐할수", "뭘할수", "기능", "help"])) return { text: "이런 걸 물어볼 수 있어요.", chips: HELP_CHIPS };
     if (has(t, ["제보", "틀렸", "잘못", "수정요청"])) return { text: "틀린 정보나 새 시설은 제보로 알려주세요. 운영자가 확인하면 지도에 반영돼요.", action: "report" };
     if (has(t, ["분실", "잃어버", "주웠", "습득", "찾아줘"])) return answerLost(ctx);
-    if (has(t, ["일정", "마감", "학사", "축제", "동아리", "행사", "수강신청", "계절학기", "d-day", "디데이"])) return answerEvents(t);
+    const evSearch = answerEventSearch(t);
+    if (evSearch && !has(t, ["다가오는", "마감임박", "전체일정"])) return evSearch;
+    if (has(t, ["일정", "마감", "학사", "축제", "동아리", "행사", "d-day", "디데이"])) return answerEvents(t);
 
     const dish = has(t, ["언제", "나와", "나오", "있어", "먹을"]) ? answerDish(t) : null;
     if (dish) return dish;
@@ -370,8 +485,9 @@ const CampusBot = (() => {
     if (has(t, ["몇시", "운영시간", "영업", "언제까지", "언제열", "열었", "문열", "닫"])) return answerHours();
     if (has(t, ["학식", "메뉴", "밥", "점심", "저녁", "중식", "석식", "뭐먹", "배고"])) return answerMenu(t, ctx);
 
-    if (has(t, ["에서", "까지", "가는길", "가려면", "얼마나걸", "몇분", "걸려"]) && (buildingsInText(t).length >= 2 || has(t, ["까지", "가는길", "가려면"])) && buildingsInText(t).length) {
-      return answerRoute(t, ctx);
+    if (has(t, ROUTE_WORDS) && (buildingsInText(t).length || has(t, ME_WORDS))) {
+      const r = answerRoute(routeSlots(t), ctx);
+      if (r) return r;
     }
     if (has(t, ["편의점", "cu", "씨유", "gs25", "지에스", "세븐", "7일레븐", "이마트24"]) || /(^|[^a-z])gs/.test(t)) return answerStores(t, ctx);
 
@@ -551,5 +667,5 @@ const CampusBot = (() => {
       ${res.action === "report" ? `<button class="cc-go solo" data-report="1">정보 제보하기</button>` : ""}`;
   }
 
-  return { reply, welcome, renderWelcome, renderReply, HELP_CHIPS };
+  return { reply, reset, welcome, renderWelcome, renderReply, HELP_CHIPS };
 })();
