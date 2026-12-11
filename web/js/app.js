@@ -899,6 +899,7 @@
       <div class="bhead"><h2><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linejoin="round"><path d="M4 21V4h9v17M13 9h7v12M2 21h20M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1"/></svg>${esc(b.name)}</h2>
         <button class="x" data-act="close" aria-label="닫기">${ICON.x}</button></div>
       ${sub.length ? `<p class="bsub">${sub.map(esc).join('<i class="dot"></i>')}</p>` : ""}
+      ${CampusAdmin.block(b)}
       <div class="rbtns">
         <button data-act="route-set" data-slot="from" data-id="${esc(b.id)}"><i class="from"></i>여기서 출발</button>
         <button data-act="route-set" data-slot="to" data-id="${esc(b.id)}" class="to"><i class="to"></i>여기로 도착</button>
@@ -918,7 +919,7 @@
     let inner = "";
     if (state.pageTab === "home") {
       const reports = state.reports.filter((r) => r.buildingId === b.id).slice().reverse();
-      inner = `${b.crowd ? `<ul class="facts flat"><li><span class="live warm">지금 ${esc(b.crowd.label)}</span><span class="quiet">${b.crowd.minutesAgo ? `${b.crowd.minutesAgo}분 전` : "방금"}, ${b.crowd.confirms}명이 확인</span></li></ul>
+      inner = `${CampusAdmin.block(b)}${b.crowd ? `<ul class="facts flat"><li><span class="live warm">지금 ${esc(b.crowd.label)}</span><span class="quiet">${b.crowd.minutesAgo ? `${b.crowd.minutesAgo}분 전` : "방금"}, ${b.crowd.confirms}명이 확인</span></li></ul>
           <div class="acts small"><button class="btn" data-act="crowd" data-v="yes">맞아요</button><button class="btn" data-act="crowd" data-v="no">아니에요, 한산해요</button></div>`
         : `<div class="acts small"><button class="btn" data-act="crowd" data-v="busy">지금 붐벼요</button><button class="btn" data-act="crowd" data-v="calm">지금 한산해요</button></div>`}
         <p class="sub">층마다 있는 것</p>
@@ -1511,6 +1512,13 @@
     render();
     Sheet.set("half"); // 앱을 켤 때마다 시트는 반쯤
     CampusMap.setMarkers(BUILDINGS, (b) => onMarker(b));
+    // 지도 위 관리자 모드 (index.html?admin, js/admin-map.js)
+    if (Api.online) CampusAdmin.attach({
+      reload: loadFromServer,
+      refresh: () => { CampusMap.setMarkers(BUILDINGS, (b) => onMarker(b)); renderSheet(); },
+      select: (id) => selectBuilding(buildingById(id)),
+      currentId: () => state.view.id,
+    });
     // 위치 권한 창이 오프닝을 덮지 않게, 오프닝이 끝난 뒤에 위치를 물음
     setTimeout(() => locate(true), document.getElementById("splash") ? 3400 : 0);
     window.addEventListener("resize", () => Sheet.set(Sheet.st));
