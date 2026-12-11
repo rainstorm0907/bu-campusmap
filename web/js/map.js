@@ -61,7 +61,7 @@ const CampusMap = (() => {
     const color = on ? "#1F5FD7" : typeOf(b)[0];
     const size = on ? 17 : 13;
     return `<div class="mk${on ? " on" : ""}${dim ? " dim" : ""}" data-id="${esc(b.id)}">
-      <span class="mk-dot" style="background:${color}"><svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${glyph(b.type)}" fill="#fff" fill-rule="evenodd"/></svg></span>
+      <span class="mk-dot" style="background:${color}"><svg width="${size}" height="${size}" viewBox="0 0 24 24"><path d="${glyph(b.type)}" fill="#fff" fill-rule="evenodd"/></svg>${b.badge ? `<i class="mk-badge">${b.badge}</i>` : ""}</span>
       <span class="mk-name">${esc(b.name)}</span></div>`;
   }
   const logoHTML = (l) => `<div class="mk-logo"><span>${esc(l.name)}</span><i><img src="${esc(l.src)}" alt=""></i></div>`;
@@ -145,7 +145,7 @@ const CampusMap = (() => {
    * ---------------------------------------------------------- */
   const NativeEngine = (() => {
     const post = (msg) => window.webkit.messageHandlers.campusMap.postMessage(msg);
-    const HIT = ".top > *, .fab, #sheet, #fixReport, #chatPanel";
+    const HIT = "#splash, .top > *, .fab, #sheet, #fixReport, #chatPanel";
     let taps = {};
     let fitted = false;
     let observer = null, raf = 0, until = 0, last = "";

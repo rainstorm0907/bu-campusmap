@@ -31,7 +31,11 @@ python app.py
 ```
 
 - 주소: <http://localhost:8000> (화면과 API를 함께 제공)
-- 관리자 계정: `admin` / `admin1234`
+- 관리자 화면: <http://localhost:8000/admin.html> (계정 `admin` / `admin1234`)
+  - 지도에서 관리: 관리자 화면 위쪽 "지도에서 관리"를 누르면 학생 지도에 제보가 있는 건물마다 빨간 숫자가 붙습니다. 건물을 누르면 제보를 보고 바로 층별 시설을 고칠 수 있습니다.
+  - 제보: 학생 수정 제보를 건물 정보에 반영하거나 반려, 분실물 찾아감 처리, 장난 평가 삭제
+  - 건물: 층별 시설 수정, 혼잡도 초기화
+  - 학식·일정: 날짜별 점심·저녁 메뉴 입력, 일정 추가·수정
 - macOS에서 `python` 명령이 없으면 `python3`, `pip3`를 사용합니다.
 
 ### iOS 앱
@@ -55,6 +59,7 @@ Xcode에서 `ios/CampusMap.xcodeproj`를 열어 실행합니다. 같은 Mac에�
 | 작업 | 파일 |
 |---|---|
 | 화면 흐름, 하단 시트, 건물 카드 | `web/js/app.js` |
+| 관리자 화면 | `web/admin.html`, `web/js/admin.js`, `web/css/admin.css`, 지도 위 관리는 `web/js/admin-map.js` |
 | 색상, 글꼴, 간격 | `web/css/style.css` |
 | 지도, 마커 | `web/js/map.js`, iOS 3D 지도는 `ios/CampusMap/NativeMap.swift` |
 | 건물, 식당 데이터 | `web/js/data.js`, `server/seed.py` (동일한 내용이므로 함께 수정) |

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>캠퍼스맵 관리자</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <main class="sheet">
+    <header class="top">
+      <img src="icons/icon-192.png" alt="" width="30" height="30" />
+      <b>캠퍼스맵 관리자</b>
+      <a id="mapLink" href="./" class="link">지도 보기</a>
+      <button id="logout" class="link" hidden>로그아웃</button>
+    </header>
+
+    <!-- 로그인 -->
+    <form id="loginForm" class="login" hidden>
+      <p class="quiet">학생들이 올린 제보를 지도에 반영하고, 학식과 일정을 관리해요.</p>
+      <label>아이디 <input name="username" autocomplete="username" required /></label>
+      <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required /></label>
+      <p id="loginError" class="error" hidden></p>
+      <button class="btn pri">로그인</button>
+    </form>
+
+    <!-- 관리자 화면 -->
+    <section id="app" hidden>
+      <nav id="tabs" class="ptabs"></nav>
+      <div id="view"></div>
+    </section>
+  </main>
+
+  <dialog id="modal"><form id="eventForm" method="dialog"></form></dialog>
+  <div id="toast" class="toast"></div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>
