@@ -105,6 +105,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .cafe { padding: 12px 0; border-bottom: 1px solid var(--soft); display: flex; flex-direction: column; gap: 6px; }
 .cafe .strong { font-weight: 600; }
 
+/* 계정 */
+.note { margin: 12px 0 4px; line-height: 1.6; }
+.row.account { align-items: center; }
+.row.account b { font-size: 15px; }
+.row.account .btn { flex: none; padding: 7px 14px; font-size: 13px; }
+.card { margin-top: 20px; padding: 16px; border: 1px solid var(--soft); border-radius: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 15px; }
+.card .btn { margin-top: 6px; }
+
 /* 창 (학생 화면 제보 창과 같음) */
 dialog { border: none; border-radius: 16px; padding: 0; width: min(440px, 92vw); box-shadow: 0 10px 40px rgba(0, 0, 0, .2); color: var(--text); }
 dialog::backdrop { background: rgba(29, 29, 31, .35); }

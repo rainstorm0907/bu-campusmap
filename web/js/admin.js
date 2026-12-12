@@ -5,7 +5,8 @@
  *   제보: 학생이 올린 것 (수정 제보 → 건물에 반영, 분실물 → 찾아감, 평가 → 삭제)
  *   건물: 층별 시설 고치기, 혼잡도 초기화
  *   학식·일정: 날짜별 학식 메뉴 입력, 일정 추가·수정
- * - 학식 담당 계정(role: staff)은 탭 없이 자기 식당 메뉴 입력 칸만 보여요.
+ *   계정: 학식 담당 계정 만들기·삭제
+ * - 학식 담당 계정(role: staff)은 "학식 메뉴 · 식당 이름" 탭 하나, 자기 식당 메뉴 입력 칸만 보여요.
  * - 모양은 학생 화면 하단 시트(style.css)와 같게 맞췄어요.
  */
 (() => {
@@ -87,7 +88,7 @@
     localStorage.removeItem(TOKEN_KEY);
     $("#app").hidden = true;
     $("#logout").hidden = true;
-    $("#title").textContent = "캠퍼스맵 관리자";
+    $("#mapLink").hidden = false;
     $("#mapLink").href = "./";
     $("#mapLink").textContent = "지도 보기";
     $("#loginForm").hidden = false;
@@ -116,7 +117,7 @@
       state.cafeterias = (await api("GET", "/api/cafeterias")).filter((c) => c.id === user.cafeteriaId);
       state.tab = "food";
       state.food = "menu";
-      $("#title").textContent = `${state.cafeterias[0]?.name || "학식"} 메뉴 관리`;
+      $("#mapLink").hidden = true; // 지도에서 관리는 앱 관리자만
       $("#loginForm").hidden = true;
       $("#app").hidden = false;
       $("#logout").hidden = false;
@@ -127,6 +128,7 @@
     state.facilities = Object.entries(types);
     state.cafeterias = cafes;
     state.pending = (await api("GET", "/api/reports?status=pending")).length;
+    state.edit = null;
     $("#loginForm").hidden = true;
     $("#app").hidden = false;
     $("#logout").hidden = false;
@@ -136,7 +138,7 @@
   }
 
   /* ---------- 화면 ---------- */
-  const TABS = [["inbox", "제보"], ["buildings", "건물"], ["food", "학식·일정"]];
+  const TABS = [["inbox", "제보"], ["buildings", "건물"], ["food", "학식·일정"], ["accounts", "계정"]];
   async function render() {
     let html;
     try {
@@ -144,8 +146,8 @@
     } catch (e) {
       html = `<div class="empty">불러오지 못했어요<br><small class="quiet">${esc(e.message)}</small></div>`;
     }
-    $("#tabs").hidden = isStaff();
-    $("#tabs").innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${state.tab === k ? "on" : ""}">${l}${k === "inbox" && state.pending ? `<span class="count">${state.pending}</span>` : ""}</button>`).join("");
+    const tabs = isStaff() ? [["food", `학식 메뉴 · ${state.cafeterias[0]?.name || ""}`]] : TABS;
+    $("#tabs").innerHTML = tabs.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${state.tab === k ? "on" : ""}">${l}${k === "inbox" && state.pending ? `<span class="count">${state.pending}</span>` : ""}</button>`).join("");
     $("#view").innerHTML = html;
   }
   const opts = (list, cur, act) => `<div class="opts">${list.map(([k, l]) => `<button data-act="${act}" data-v="${k}" class="${cur === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
@@ -160,7 +162,7 @@
     const chips = opts([["reports", `수정 제보 ${pending.length}`], ["lost", `분실물 ${lost.length}`], ["reviews", `평가 ${reviews.length}`]], state.inbox, "inbox");
 
     if (state.inbox === "lost") {
-      return chips + (lost.length ? `<ul class="rows">${lost.map((l) => `<li class="row">
+      return chips + `<p class="quiet note">올린 지 30일이 지난 분실물 글은 자동으로 정리돼요.</p>` + (lost.length ? `<ul class="rows">${lost.map((l) => `<li class="row">
           ${l.imageUrl ? `<a href="${esc(l.imageUrl)}" target="_blank" title="사진 크게 보기"><img class="thumb" src="${esc(l.imageUrl)}" alt="${esc(l.title)} 사진" /></a>` : ""}
           <div><small>${l.type === "found" ? "주웠어요" : "잃어버렸어요"} · ${esc(lostWhere(l))} · ${shortDate(l.date)}</small>
             <p><b>${esc(l.title)}</b>${l.desc ? ` ${esc(l.desc)}` : ""}</p>${l.contact ? `<small>연락: ${esc(l.contact)}</small>` : ""}
@@ -241,7 +243,7 @@
     return ymd(d);
   }
   async function viewFood() {
-    const chips = isStaff() ? "" : opts([["menu", "학식 메뉴"], ["events", "일정"]], state.food, "food");
+    const chips = isStaff() ? `<p class="quiet note">맡은 식당의 학식 메뉴만 올릴 수 있는 계정이에요.</p>` : opts([["menu", "학식 메뉴"], ["events", "일정"]], state.food, "food");
     if (state.food === "events") {
       const today = ymd(new Date());
       state.events = await api("GET", `/api/events?from=${today}`);
@@ -287,7 +289,31 @@
     run(btn, async () => { await api(id ? "PUT" : "POST", id ? `/api/events/${id}` : "/api/events", body); $("#modal").close(); }, id ? "일정을 고쳤어요" : "일정을 추가했어요");
   });
 
-  const VIEWS = { inbox: viewInbox, buildings: viewBuildings, food: viewFood };
+  /* ---------- 계정: 학식 담당 계정 ---------- */
+  async function viewAccounts() {
+    const staff = await api("GET", "/api/users");
+    const cafeName = (id) => state.cafeterias.find((c) => c.id === id)?.name || id;
+    return `<p class="quiet note">식당 계정은 로그인하면 맡은 식당의 학식 메뉴만 올릴 수 있어요. 제보, 건물, 일정은 볼 수도 고칠 수도 없어요.</p>
+      ${staff.length ? `<ul class="rows">${staff.map((u) => `<li class="row account">
+          <div><b>${esc(u.username)}</b><small>${esc(cafeName(u.cafeteriaId))} 메뉴 담당</small></div>
+          <button class="btn danger" data-act="staff-del" data-id="${u.id}" data-name="${esc(u.username)}">삭제</button></li>`).join("")}</ul>`
+        : `<div class="empty">아직 식당 계정이 없어요</div>`}
+      <form id="staffForm" class="card">
+        <h3>식당 계정 만들기</h3>
+        <label>식당 <select name="cafeteriaId">${state.cafeterias.filter((c) => !isFixed(c)).map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></label>
+        <label>아이디 <input name="username" required placeholder="예: angol" autocomplete="off" pattern="[a-z0-9_]{3,20}" title="영어 소문자, 숫자, _ 로 3~20자" /></label>
+        <label>비밀번호 <input name="password" type="password" required minlength="6" placeholder="6자 이상" autocomplete="new-password" /></label>
+        <button class="btn pri">계정 만들기</button>
+      </form>`;
+  }
+  document.addEventListener("submit", (e) => {
+    if (e.target.id !== "staffForm") return;
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    run(e.submitter, () => api("POST", "/api/users", f), `${f.username} 계정을 만들었어요`);
+  });
+
+  const VIEWS = { inbox: viewInbox, buildings: viewBuildings, food: viewFood, accounts: viewAccounts };
 
   /* ---------- 누르기 ---------- */
   document.addEventListener("click", (e) => {
@@ -346,6 +372,9 @@
         if (!confirm("이 일정을 삭제할까요?")) return;
         return run(el, async () => { await api("DELETE", `/api/events/${id}`); $("#modal").close(); }, "일정을 삭제했어요");
       case "modal-close": return $("#modal").close();
+      case "staff-del":
+        if (!confirm(`${el.dataset.name} 계정을 삭제할까요? 이 계정으로는 더 이상 로그인할 수 없어요.`)) return;
+        return run(el, () => api("DELETE", `/api/users/${id}`), "계정을 삭제했어요");
     }
   });
   document.addEventListener("change", (e) => {
