@@ -27,8 +27,8 @@ import chatbot
 import feedback
 import menu_auto
 import routing
-from db import (BASE_DIR, building_dict, cafeteria_dict, close_db, event_dict, get_db, lost_dict, menu_dict,
-                report_dict, save_building_floors)
+from db import (BASE_DIR, DB_PATH, building_dict, cafeteria_dict, close_db, connect, event_dict, get_db, lost_dict,
+                menu_dict, migrate, report_dict, save_building_floors)
 from ratelimit import RateLimiter
 
 WEB_DIR = BASE_DIR.parent / "web"
@@ -62,6 +62,18 @@ def preflight():
 
 
 _menus_filled_on = None
+
+if DB_PATH.exists():   # 예전 DB 에 새 칸(분실물 핀 좌표) 붙이기
+    _c = connect(); migrate(_c); _c.close()
+
+
+def campus_coord(data, key, lo, hi):
+    """지도 핀 좌표. 캠퍼스 근처 값만 받음 (아니면 None)"""
+    try:
+        v = float(data.get(key))
+    except (TypeError, ValueError):
+        return None
+    return v if lo <= v <= hi else None
 
 
 @app.before_request
@@ -615,9 +627,10 @@ def create_lost():
     data = body()
     db = get_db()
     cur = db.execute(
-        "INSERT INTO lost_items (type, title, building_id, place, description, contact, image_url) VALUES (?,?,?,?,?,?,?)",
+        "INSERT INTO lost_items (type, title, building_id, place, lat, lng, description, contact, image_url) VALUES (?,?,?,?,?,?,?,?,?)",
         (choice(data, "type", ("lost", "found")), text(data, "title", True, 100),
          building_exists(text(data, "buildingId")), text(data, "place", max_len=100),
+         campus_coord(data, "lat", 36.82, 36.86), campus_coord(data, "lng", 127.16, 127.21),
          text(data, "desc", max_len=1000), text(data, "contact", max_len=200), data.get("imageUrl") or None))
     db.commit()
     return jsonify(lost_dict(db.execute("SELECT * FROM lost_items WHERE id = ?", (cur.lastrowid,)).fetchone())), 201

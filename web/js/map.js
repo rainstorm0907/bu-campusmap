@@ -31,6 +31,8 @@ const CampusMap = (() => {
   let container = null;
   let opts = {};
   let engine = null;            // NaverEngine 또는 Placeholder
+  /** 지도가 움직일 수 있는 범위: 캠퍼스 둘레 약 400m (아이폰 지도는 NativeMap.swift 의 extent 와 같은 값) */
+  const CAMPUS_BOUNDS = { sw: { lat: 36.8330, lng: 127.1770 }, ne: { lat: 36.8470, lng: 127.1940 } };
   let buildings = [];
   let onMarkerClick = () => {};
   let selectedId = null;
@@ -66,6 +68,8 @@ const CampusMap = (() => {
   }
   const logoHTML = (l) => `<div class="mk-logo"><span>${esc(l.name)}</span><i><img src="${esc(l.src)}" alt=""></i></div>`;
   const userHTML = () => '<div class="user-dot"></div>';
+  /** 분실물 위치 핀 (끝이 좌표에 오도록 CSS 로 올림) */
+  const pinHTML = (label) => `<div class="lost-pin">${label ? `<span>${esc(label)}</span>` : ""}<i></i></div>`;
 
   /* -------------------- 공개 함수 -------------------- */
 
@@ -145,7 +149,8 @@ const CampusMap = (() => {
    * ---------------------------------------------------------- */
   const NativeEngine = (() => {
     const post = (msg) => window.webkit.messageHandlers.campusMap.postMessage(msg);
-    const HIT = "#splash, .top > *, .fab, #sheet, #fixReport, #chatPanel";
+    const HIT = "#splash, .top > *, .fab, #sheet, #fixReport, #chatPanel, #pickBar";
+    let pickResolve = null;
     let taps = {};
     let fitted = false;
     let observer = null, raf = 0, until = 0, last = "";
@@ -174,6 +179,7 @@ const CampusMap = (() => {
       window.__nativeMap = {
         markerTap: (id) => taps[id] && taps[id](),
         mapTap: () => o.onMapClick && o.onMapClick(),
+        picked: (lat, lng) => { const r = pickResolve; pickResolve = null; if (r) r({ lat, lng }); },
         failed: () => switchToPlaceholder(),
       };
       if (o.logo) post({ cmd: "logo", ...o.logo });
@@ -206,12 +212,21 @@ const CampusMap = (() => {
       post({ cmd: "focus", lat: b.lat, lng: b.lng, top: insetsNow().top, bottom: Math.round(bottomInset) });
     }
     function setUserLocation(pos) { post({ cmd: "user", pos: pos ? { lat: pos.lat, lng: pos.lng } : null }); }
+    /** 화면 한 점의 좌표 (지도는 Swift 쪽에 있으니 물어보고 답을 기다림) */
+    function pointAt(x, y) {
+      return new Promise((res) => {
+        pickResolve = res;
+        post({ cmd: "pick", x, y });
+        setTimeout(() => { if (pickResolve === res) { pickResolve = null; res(null); } }, 1500);
+      });
+    }
+    function setPin(pos, label) { post({ cmd: "pin", pos: pos ? { lat: pos.lat, lng: pos.lng } : null, label: label || "" }); }
     function showDistanceLines(from, targets) {
       post({ cmd: "lines", from: from ? { lat: from.lat, lng: from.lng } : null,
         targets: from ? targets.map(({ building, label, path }) => ({ lat: building.lat, lng: building.lng, label,
           ...(path && { path: path.map((p) => ({ lat: p.lat, lng: p.lng })) }) })) : [] });
     }
-    return { init, destroy, setMarkers, focus, setUserLocation, showDistanceLines };
+    return { init, destroy, setMarkers, focus, setUserLocation, showDistanceLines, pointAt, setPin };
   })();
 
   /* ----------------------------------------------------------
@@ -229,6 +244,7 @@ const CampusMap = (() => {
     function init(el, o) {
       map = new naver.maps.Map(el, {
         center: LL(o.center), zoom: 17, minZoom: 15,
+        maxBounds: new naver.maps.LatLngBounds(LL(CAMPUS_BOUNDS.sw), LL(CAMPUS_BOUNDS.ne)), // 학교 밖으로 못 나가게
         mapDataControl: false, scaleControl: false,
         logoControl: true, logoControlOptions: { position: naver.maps.Position.LEFT_CENTER },
       });
@@ -267,7 +283,17 @@ const CampusMap = (() => {
         ? { map, path: path.map(LL), strokeColor: "#1F5FD7", strokeWeight: 6, strokeOpacity: 0.85, strokeLineCap: "round", strokeLineJoin: "round" }
         : { map, path: [LL(from), LL(building)], strokeColor: "#FF7A2F", strokeWeight: 3, strokeStyle: "shortdash" })) : [];
     }
-    return { init, destroy, setMarkers, focus, setUserLocation, showDistanceLines };
+    function pointAt(x, y) {
+      const r = map.getElement().getBoundingClientRect();
+      const c = map.getProjection().fromOffsetToCoord(new naver.maps.Point(x - r.left, y - r.top));
+      return Promise.resolve({ lat: c.lat(), lng: c.lng() });
+    }
+    let pinMarker = null;
+    function setPin(pos, label) {
+      pinMarker?.setMap(null);
+      pinMarker = pos ? new naver.maps.Marker({ map, position: LL(pos), zIndex: 30, clickable: false, icon: html(pinHTML(label)) }) : null;
+    }
+    return { init, destroy, setMarkers, focus, setUserLocation, showDistanceLines, pointAt, setPin };
   })();
 
   /* ----------------------------------------------------------
@@ -330,6 +356,14 @@ const CampusMap = (() => {
       applyPan(false);
     }
     const applyPan = (animate) => {
+      // 화면 가운데가 캠퍼스 범위를 벗어나지 않게 막음
+      if (center) {
+        const a = xy(CAMPUS_BOUNDS.sw), z = xy(CAMPUS_BOUNDS.ne);
+        const W = root.clientWidth, H = root.clientHeight;
+        const cx = W / 2 - (W * baseX + pan.x), cy = H / 2 - (H * baseY + pan.y);
+        const nx = Math.min(Math.max(cx, a.x), z.x), ny = Math.min(Math.max(cy, z.y), a.y);
+        pan = { x: pan.x - (nx - cx), y: pan.y - (ny - cy) };
+      }
       layer.style.transition = animate ? "transform .35s ease" : "none";
       layer.style.transform = `translate(${root.clientWidth * baseX + pan.x}px, ${root.clientHeight * baseY + pan.y}px)`;
     };
@@ -488,11 +522,38 @@ const CampusMap = (() => {
       });
     }
 
-    return { init, setMarkers, focus, setUserLocation, showDistanceLines };
+    function pointAt(x, y) {
+      // 레이어의 (0,0) 이 화면 어디에 있는지 재서 거꾸로 좌표를 구함
+      const probe = document.createElement("i");
+      probe.style.cssText = "position:absolute;left:0;top:0;width:0;height:0";
+      layer.appendChild(probe);
+      const o = probe.getBoundingClientRect();
+      probe.remove();
+      const dx = x - o.left, dy = y - o.top;
+      return Promise.resolve({
+        lat: center.lat - dy / (110950 * PX_PER_M),
+        lng: center.lng + dx / (111320 * Math.cos((center.lat * Math.PI) / 180) * PX_PER_M),
+      });
+    }
+    let pinEl = null;
+    function setPin(pos, label) {
+      if (pinEl) { pinEl.remove(); pinned = pinned.filter(([el]) => el !== pinEl); }
+      pinEl = null;
+      if (!pos) return;
+      pinEl = document.createElement("div");
+      pinEl.className = "ph-pin";
+      pinEl.innerHTML = pinHTML(label);
+      pin(pinEl, pos);
+    }
+    return { init, setMarkers, focus, setUserLocation, showDistanceLines, pointAt, setPin };
   })();
 
+  /** 화면 한 점(x, y)의 지도 좌표 → Promise<{lat, lng} | null> */
+  const pointAt = (x, y) => (engine?.pointAt ? engine.pointAt(x, y) : Promise.resolve(null));
+  /** 분실물 위치 핀 표시 (pos 가 null 이면 지움) */
+  const setPin = (pos, label) => engine?.setPin && engine.setPin(pos, label);
   return {
-    init, setMarkers, setDimmed, focus, clearSelection, setUserLocation, showDistanceLines,
+    init, setMarkers, setDimmed, focus, clearSelection, setUserLocation, showDistanceLines, pointAt, setPin,
     isReady: () => engine === NaverEngine || engine === NativeEngine,
   };
 })();

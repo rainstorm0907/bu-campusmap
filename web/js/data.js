@@ -15,7 +15,6 @@ const FACILITY_TYPES = {
   printer: "프린터",
   atm: "ATM",
   restroom: "화장실",
-  water: "정수기",
 };
 
 /** 지도 마커 종류: [색, 이름] */
@@ -30,11 +29,66 @@ const BUILDING_TYPES = {
   dorm: ["#8B5CF6", "생활관"],
 };
 
+/**
+ * 서버 DB 에 칸이 없는 건물 추가 정보 (서버로 열어도 이 값을 덧붙임)
+ * - en: 건물 영어 이름 (요약 카드 이름 아래)
+ * - everyFloor: 모든 층에 있는 시설 (분류 칩·검색에 쓰임), notes: 카드 아래 안내 문장
+ */
+const BUILDING_EXTRAS = {
+  bonbu: {
+    en: "Main Administration Building",
+    everyFloor: ["restroom"],
+    notes: ["화장실: 각 층"],
+  },
+};
+
+/**
+ * 학부(과) 사무실과 주요 부서 위치, 전화번호
+ * 출처: 백석대학교 「2025-2학기 수강신청 일정 안내」 학부사무실 및 주요부서 안내 (2025-07-25 게시)
+ * https://www.bu.ac.kr/sites/web/intro/2025_2.html  전화번호는 모두 041-550-XXXX
+ * - buildingId: 지도 건물, floor: 호수에서 읽은 층, room: 원문 위치, phones: 뒤 네 자리
+ * - 지도에 없는 건물(은혜관, 음악관)은 buildingId 없이 둠 → 건물 화면에는 안 나오고 검색에서만 나옴
+ */
+const OFFICE_TEL_PREFIX = "041-550-";
+const DEPT_OFFICES = [
+  { name: "기독교학부", buildingId: "mokyang", floor: "1층", room: "목양관 103호", phones: ["2402", "2547", "2548"] },
+  { name: "어문학부", buildingId: "bonbu", floor: "4층", room: "본부동 411호", phones: ["9148", "9149"] },
+  { name: "사회복지학부", buildingId: "jinri", floor: "3층", room: "진리관 302호", phones: ["0541", "2597"] },
+  { name: "경찰학부", buildingId: "bonbu", floor: "7층", room: "본부동 715호", phones: ["9157", "2327"] },
+  { name: "경상학부", buildingId: "jihye", floor: "6층", room: "지혜관 609호", phones: ["9173", "9174"] },
+  { name: "관광학부", buildingId: "bonbu", floor: "4층", room: "본부동 411호", phones: ["2328", "2824", "2823"] },
+  { name: "외식산업학부", buildingId: "global", floor: "2층", room: "글로벌외식관 205호", phones: ["2034", "2056", "2956"] },
+  { name: "사범학부", buildingId: "bonbu", floor: "6층", room: "본부동 601호", phones: ["9152", "9088", "9087"] },
+  { name: "컴퓨터공학부", buildingId: "bonbu", floor: "7층", room: "본부동 716호", phones: ["2514", "2515", "2516", "9053"] },
+  { name: "첨단IT학부", buildingId: "bonbu", floor: "7층", room: "본부동 716호", phones: ["2539", "2875"] },
+  { name: "보건학부", buildingId: "johyung", floor: "6층", room: "조형관 618호", phones: ["2995", "2827", "2163", "2343"] },
+  { name: "간호학과", buildingId: "johyung", floor: "6층", room: "조형관 618호", phones: ["2151", "2162", "2319"] },
+  { name: "디자인영상학부", buildingId: "johyung", floor: "3층", room: "조형관 309호", phones: ["2714", "2715", "2329", "2713"] },
+  { name: "디자인영상학부", label: "실습지원실", buildingId: "johyung", floor: "지하 1층", room: "조형관 B113호", phones: ["2096", "2944"], note: "가마실, 실습지원실" },
+  { name: "스포츠과학부", buildingId: "gym", floor: "3층", room: "백석체육관 302호", phones: ["2107", "2108"] },
+  { name: "문화예술학부", buildingId: "art", floor: "1층", room: "예술대학동 105호", phones: ["2941", "2942"] },
+  { name: "문화예술학부", label: "피아노·뮤지컬 실습지원", buildingId: "art", floor: "1층", room: "예술대학동 103호", phones: ["2673"], note: "피아노/뮤지컬 실습지원" },
+  { name: "문화예술학부", label: "실용음악 실습지원", buildingId: "gym", floor: "지하 1층", room: "음악관 106호 / 체육관 B103호", phones: ["2593", "0817"], note: "실용음악 실습지원" },
+  { name: "문화예술학부", label: "연기예술·뮤지컬 실습지원", buildingId: "johyung", floor: "8층", room: "조형관 813-1호", phones: ["2154"], note: "연기예술/뮤지컬 실습지원" },
+  { name: "자유전공학부", buildingId: "library", floor: "1층", room: "학술정보관 1층", phones: ["0666"] },
+  { name: "국제학부", room: "은혜관 201호", phones: ["2220"] },
+  { name: "혁신교육플랫폼대학", buildingId: "bonbu", floor: "7층", room: "본부동 715호", phones: ["0829"] },
+  { name: "교양대학", buildingId: "jinri", floor: "2층", room: "진리관 2층", phones: ["0806"] },
+  { name: "교수학습개발원", buildingId: "library", floor: "6층", room: "학술정보관 6층", phones: ["0726"] },
+  { name: "교목실", buildingId: "baekseokhall", floor: "1층", room: "백석홀 1층", phones: ["9162", "9163", "9164"] },
+  { name: "취업진로지원처", buildingId: "insung", floor: "2층", room: "인성관 2층", phones: ["0780"] },
+  { name: "인성개발원", buildingId: "insung", floor: "4층", room: "인성관 4층", phones: ["0747"] },
+  { name: "사회봉사센터", buildingId: "mokyang", floor: "1층", room: "목양관 1층", phones: ["2689", "0891"] },
+  { name: "학생역량관리센터", buildingId: "jinri", floor: "2층", room: "진리관 211호", phones: ["9074", "9047"] },
+];
+/** 카드에 보일 이름: 학부·학과는 "OO학부 사무실", 실습실은 "OO학부 실습지원", 부서는 이름 그대로 */
+const officeTitle = (o) => (o.label ? `${o.name} ${o.label}` : /(학부|학과)$/.test(o.name) ? `${o.name} 사무실` : o.name);
+
 /** 층 하나: 층 이름, 시설 분류(FACILITY_TYPES 키, 분류 칩과 챗봇이 씀), 메모, 카드에 보일 이름들(없으면 시설 분류 이름) */
 const fl = (floor, facilities, note = "", places) => ({ floor, facilities, note, ...(places && { places }) });
 const BUILDINGS = [
-  { id: "seungri", name: "승리관", lat: 36.841763, lng: 127.185758, type: "lecture", floors: [fl("1층", ["printer", "restroom"]), fl("2층", ["water"])] },
-  { id: "gym", name: "체육관", lat: 36.841366, lng: 127.187434, type: "sport", floors: [fl("1층", ["restroom", "water"])] },
+  { id: "seungri", name: "승리관", lat: 36.841763, lng: 127.185758, type: "lecture", floors: [fl("1층", ["printer", "restroom"])] },
+  { id: "gym", name: "체육관", lat: 36.841366, lng: 127.187434, type: "sport", floors: [fl("1층", ["restroom"])] },
   { id: "johyung", name: "조형관", lat: 36.840894, lng: 127.188438, type: "art", floors: [fl("1층", ["cafe", "convenience"], "", ["CU"]), fl("2층", ["restroom"])] },
   { id: "mokyang", name: "목양관", lat: 36.840874, lng: 127.183654, type: "lecture", floors: [fl("1층", ["restroom"]), fl("2층", ["printer"])] },
   { id: "bokji", name: "학생복지관", aliases: ["복지관"], lat: 36.840597, lng: 127.182496, type: "food",
@@ -42,25 +96,27 @@ const BUILDINGS = [
     crowd: { label: "조금 붐벼요", minutesAgo: 5, confirms: 7 } },
   { id: "jinri", name: "진리관", lat: 36.840169, lng: 127.184518, type: "lecture", levels: [5, 1], elevator: false,
     floors: [fl("1층", ["atm"], "", ["서점", "문구점", "신한은행", "우편취급국", "보건실"]), fl("지하 1층", ["convenience"], "", ["CU"])] },
-  { id: "gyosu", name: "교수회관", lat: 36.839697, lng: 127.184804, type: "office", floors: [fl("1층", ["restroom"], "", ["교수회관 식당"])] },
+  { id: "gyosu", name: "교수회관", lat: 36.839697, lng: 127.184804, type: "office", floors: [fl("1층", ["restroom"], "", ["교수회관 1층 식당"]), fl("2층", [], "", ["한식 뷔페"])] },
   { id: "baekseokhall", name: "백석홀", lat: 36.839572, lng: 127.182658, type: "hall", floors: [fl("1층", ["cafe", "restroom"])] },
-  { id: "insung", name: "인성관", lat: 36.839405, lng: 127.183558, type: "lecture", floors: [fl("1층", ["printer"]), fl("2층", ["water"])] },
-  { id: "bonbu", name: "본부동", lat: 36.83934, lng: 127.185784, type: "office", floors: [fl("1층", ["atm", "restroom"], "학사지원팀", ["신한은행 ATM"]), fl("2층", ["water"]), fl("6층", ["convenience"], "", ["CU"])] },
+  { id: "insung", name: "인성관", lat: 36.839405, lng: 127.183558, type: "lecture", floors: [fl("1층", ["printer"])] },
+  { id: "bonbu", name: "본부동", lat: 36.83934, lng: 127.185784, type: "office",
+    floors: [fl("지하 1층", [], "", ["학교생활상담센터", "도서관"]), fl("1층", ["atm"], "학사지원팀", ["신한은행 ATM", "KB국민은행 ATM"]),
+      fl("3층", ["printer"]), fl("6층", ["convenience", "printer"], "", ["CU 편의점", "프린터"])] },
   { id: "jihye", name: "지혜관", lat: 36.838751, lng: 127.184338, type: "lecture",
     floors: [fl("1층", ["printer", "cafe"]), fl("2층", ["convenience"], "", ["CU"])],
     crowd: { label: "조금 붐벼요", minutesAgo: 5, confirms: 7 },
     issues: [{ facility: "printer", floor: "1층", count: 2, minutesAgo: 10 }],
     rating: { score: 4.1, parts: [["시설 상태", 4.2], ["깨끗함", 4.3], ["자리 여유", 2.6]],
       reviews: [["2026학년도 2학기, 3일 전", "2층에 콘센트가 많아서 좋아요"], ["2026학년도 2학기, 1주 전", "1층 프린터가 자주 멈춰요. 2층이 조용해요"]] } },
-  { id: "art", name: "예술대학동", lat: 36.838723, lng: 127.187577, type: "art", floors: [fl("1층", ["restroom", "water"])] },
-  { id: "jayu", name: "자유관", lat: 36.838462, lng: 127.183223, type: "lecture", floors: [fl("1층", ["printer", "water"])] },
+  { id: "art", name: "예술대학동", lat: 36.838723, lng: 127.187577, type: "art", floors: [fl("1층", ["restroom"])] },
+  { id: "jayu", name: "자유관", lat: 36.838462, lng: 127.183223, type: "lecture", floors: [fl("1층", ["printer"])] },
   { id: "library", name: "백석학술정보관", aliases: ["도서관", "학술정보관"], lat: 36.837766, lng: 127.184041, type: "library",
-    floors: [fl("1층", ["cafe", "printer", "water"], "대출, 반납"), fl("2층", [], "", ["도서관"]), fl("3층", [], "", ["도서관"]), fl("4층", [], "", ["도서관"]), fl("5층", [], "", ["도서관"])] },
+    floors: [fl("1층", ["cafe", "printer"], "대출, 반납"), fl("2층", [], "", ["도서관"]), fl("3층", [], "", ["도서관"]), fl("4층", [], "", ["도서관"]), fl("5층", [], "", ["도서관"])] },
   { id: "global", name: "글로벌 외식산업관", aliases: ["외식산업관"], lat: 36.837551, lng: 127.185125, type: "food",
     floors: [fl("1층", ["cafe"], "", ["안골식당", "카페"])] },
   { id: "dorm", name: "백석생활관", aliases: ["생활관", "기숙사"], lat: 36.842568, lng: 127.185143, type: "dorm",
     floors: [fl("1층", [], "", ["백석생활관 식당"]), fl("2층", ["convenience"], "", ["GS25"])] },
-  { id: "changjo", name: "창조관", lat: 36.837402, lng: 127.182419, type: "lecture", floors: [fl("4층", ["printer"], "실습실"), fl("8층", ["convenience"], "", ["GS25"])] },
+  { id: "changjo", name: "창조관", lat: 36.837402, lng: 127.182419, type: "lecture", floors: [fl("1층", [], "", ["창조관 식당"]), fl("4층", ["printer"], "실습실"), fl("8층", ["convenience"], "", ["GS25"])] },
 ];
 
 /**
@@ -131,7 +187,7 @@ const EVENTS = [
  */
 const CAFETERIAS = [
   {
-    id: "c1", name: "백석생활관 식당", buildingId: "dorm", floor: "1층", hours: "11:00 ~ 18:00", price: "",
+    id: "c1", name: "백석생활관 식당", buildingId: "dorm", floor: "1층", hours: "11:00 ~ 14:00", price: "",
     weeklyMenu: {
       1: { lunch: ["쌀밥", "육개장", "마파두부", "감자조림", "메추리알장조림", "배추김치"] },
       2: { lunch: ["흑미밥", "된장국", "고등어구이", "어묵볶음", "두부조림", "열무김치"] },
@@ -141,7 +197,7 @@ const CAFETERIAS = [
     },
   },
   {
-    id: "c2", name: "교수회관 식당", buildingId: "gyosu", floor: "1층", hours: "08:30 ~ 17:00", price: "",
+    id: "c5", name: "교수회관 2층 한식 뷔페", buildingId: "gyosu", floor: "2층", hours: "10:40 ~ 14:00", price: "7,000원",
     weeklyMenu: {
       1: { lunch: ["흑미밥", "순두부찌개", "제육볶음", "오이무침", "샐러드", "깍두기"] },
       2: { lunch: ["잡곡밥", "미역국", "갈비찜", "어묵볶음", "메추리알장조림", "열무김치"] },
@@ -151,7 +207,7 @@ const CAFETERIAS = [
     },
   },
   {
-    id: "c3", name: "안골식당", buildingId: "global", floor: "1층", hours: "10:30 ~ 14:00", price: "",
+    id: "c3", name: "안골식당", buildingId: "global", floor: "1층", hours: "10:30 ~ 14:00", price: "7,000원",
     weeklyMenu: {
       1: { lunch: ["흑미밥", "소고기무국", "함박스테이크", "콩나물무침", "메추리알장조림", "단무지"] },
       2: { lunch: ["흑미밥", "순두부찌개", "카레", "메추리알장조림", "시금치나물", "단무지"] },
@@ -161,7 +217,7 @@ const CAFETERIAS = [
     },
   },
   {
-    id: "c4", name: "밀겨울", buildingId: "bokji", floor: "지하 1층", hours: "08:30 ~ 17:00", price: "",
+    id: "c4", name: "밀겨울", buildingId: "bokji", floor: "지하 1층", hours: "08:30 ~ 17:00", price: "메뉴마다 달라요",
     weeklyMenu: {
       1: { lunch: ["쌀밥", "김치찌개", "생선까스", "시금치나물", "두부조림", "단무지"] },
       2: { lunch: ["기장밥", "부대찌개", "제육볶음", "시금치나물", "메추리알장조림", "단무지"] },
@@ -169,8 +225,47 @@ const CAFETERIAS = [
       4: { lunch: ["잡곡밥", "소고기무국", "갈비찜", "계란말이", "메추리알장조림", "단무지"] },
       5: { lunch: ["흑미밥", "콩나물국", "갈비찜", "도라지무침", "계란말이", "깍두기"] },
     },
+  },,
+  {
+    id: "c6", name: "창조관 식당", buildingId: "changjo", floor: "1층", hours: "11:00 ~ 14:00", price: "7,000원",
+    weeklyMenu: {   // 예시 메뉴 (실제 메뉴는 관리자 화면에서 입력)
+      1: { lunch: ["잡곡밥", "된장국", "닭갈비", "잡채", "콩나물무침", "배추김치"] },
+      2: { lunch: ["쌀밥", "미역국", "돈까스", "감자조림", "샐러드", "깍두기"] },
+      3: { lunch: ["흑미밥", "김치찌개", "불고기", "계란말이", "시금치나물", "단무지"] },
+      4: { lunch: ["보리밥", "어묵국", "고등어구이", "두부조림", "숙주나물", "총각김치"] },
+      5: { lunch: ["쌀밥", "육개장", "제육볶음", "떡볶이", "오이무침", "배추김치"] },
+    },
   },
+  { id: "c2", name: "교수회관 1층 식당", buildingId: "gyosu", floor: "1층", hours: "08:30 ~ 17:00", price: "메뉴마다 달라요" }
 ];
+
+/**
+ * 식당 운영 방식 (서버 DB 에 칸이 없어 여기서 덧붙임)
+ * - style: buffet(한식 뷔페, 날마다 메뉴가 바뀜) / fixed(단품 메뉴: 정해진 메뉴를 골라 주문)
+ * - desc: 단품 메뉴 식당 설명, menu/sides: [이름, 가격]
+ * 출처: 백석대학교 자유전공학부 학교 생활 안내 「교내 학식 맛집」(운영 시간·가격),
+ *       교수회관 1층 메뉴판, 밀겨울 메뉴판과 지도 앱 메뉴 (2026-12 조원 촬영)
+ */
+const CAFE_INFO = {
+  c5: { style: "buffet" },
+  c1: { style: "buffet" },
+  c3: { style: "buffet" },
+  c6: { style: "buffet" },
+  c2: {
+    style: "fixed",
+    desc: "돈가스, 덮밥, 정식처럼 정해진 메뉴를 골라 주문하는 식당이에요. 카드 단말기로 직접 결제해요.",
+    menu: [["치즈돈가스", 6500], ["고구마돈가스", 6500], ["치킨가스", 6000], ["수육보쌈정식", 6500], ["제육덮밥", 6000],
+      ["닭갈비덮밥", 6000], ["참치회덮밥", 6000], ["알밥정식", 6000], ["카레라이스", 5500], ["설렁탕", 6500], ["냉모밀", 6000], ["닭강정", 4000]],
+  },
+  c4: {
+    style: "fixed",
+    desc: "칼국수, 시락국밥, 만둣국 같은 따뜻한 국물 요리 전문점이에요. 돈가스와 만두 같은 메뉴도 함께 팔아요.",
+    menu: [["사골칼국수", 6000], ["칼칼칼국수", 6000], ["칼만둣국", 6500], ["칼칼칼만둣국", 6500], ["사골 시락국밥", 6000],
+      ["순한 우삼겹시락국밥", 6500], ["얼큰 우삼겹시락국밥", 6500], ["시락비빔밥", 6500], ["제육덮밥", 6500], ["옛날 육개장", 7900],
+      ["돈가스", 6500], ["떡만둣국", 6500], ["사누끼 우동", 5500], ["시원 냉모밀 (계절)", 6000], ["비빔 냉모밀 (계절)", 6000]],
+    sides: [["명품 찐만두", 4900], ["갈비만두", 4900], ["철판 군만두", 3500], ["궁중 떡갈비", 3900], ["공깃밥", 1000]],
+  },
+};
 
 /**
  * 교내 편의점 (브랜드별)
@@ -199,10 +294,11 @@ const CONVENIENCE_STORES = [
 const ATMS = [
   { bank: "신한은행", kind: "출장소", buildingId: "jinri", floor: "1층" },
   { bank: "신한은행", kind: "ATM", buildingId: "jinri", floor: "" },
-  { bank: "신한은행", kind: "ATM", buildingId: "bonbu", floor: "" },
+  { bank: "신한은행", kind: "ATM", buildingId: "bonbu", floor: "1층" },
   { bank: "신한은행", kind: "ATM", buildingId: "insung", floor: "" },
   { bank: "신한은행", kind: "ATM", buildingId: "jayu", floor: "" },
   { bank: "KB국민은행", kind: "ATM", buildingId: "jayu", floor: "" },
+  { bank: "KB국민은행", kind: "ATM", buildingId: "bonbu", floor: "1층" },
   { bank: "신한은행", kind: "ATM", buildingId: "dorm", floor: "" },
   { bank: "신한은행", kind: "ATM", buildingId: "bokji", floor: "" },
 ];

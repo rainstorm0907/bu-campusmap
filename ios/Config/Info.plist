@@ -4,5 +4,9 @@
 <dict>
 	<key>NMFNcpKeyId</key>
 	<string>$(NAVER_MAP_NCP_KEY_ID)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>분실물 사진을 찍어 올리기 위해 카메라를 사용합니다.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>분실물 사진을 골라 올리기 위해 사진 보관함을 사용합니다.</string>
 </dict>
 </plist>
