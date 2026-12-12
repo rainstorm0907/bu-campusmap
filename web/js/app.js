@@ -1005,8 +1005,10 @@
     return out;
   }
   function viewSummary(b) {
-    const sub = [b.levels ? `지상 ${b.levels[0]}층${b.levels[1] ? `, 지하 ${b.levels[1]}층` : ""}` : extraOf(b).en || (BUILDING_TYPES[b.type] || [])[1],
-      b.elevator === false ? "엘리베이터 없음" : b.elevator ? "엘리베이터 있음" : ""].filter(Boolean);
+    // 이름 아래 한 줄: 영어 이름 · 층수 · 엘리베이터
+    const en = extraOf(b).en || (BUILDING_TYPES[b.type] || [])[1] || "";
+    const sub = [en, b.levels ? `지상 ${b.levels[0]}층${b.levels[1] ? `, 지하 ${b.levels[1]}층` : ""}` : "",
+      b.elevator === false ? "엘리베이터 없음" : b.elevator ? "엘리베이터 있음" : "엘리베이터 정보 없음"].filter(Boolean);
     const rows = floorStack(b);
     const stack = rows.map((r, i) => {
       const tag = r.hi === r.lo ? floorTag(r.hi) : `${floorTag(r.lo)}–${floorTag(r.hi)}`.replace(/^(\d+)F–/, "$1–");

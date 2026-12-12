@@ -31,12 +31,29 @@ const BUILDING_TYPES = {
 
 /**
  * 서버 DB 에 칸이 없는 건물 추가 정보 (서버로 열어도 이 값을 덧붙임)
- * - en: 건물 영어 이름 (요약 카드 이름 아래)
+ * - en: 건물 영어 이름 (요약 카드 이름 아래). 학교 공식 영문 표기를 찾지 못해, 모든 건물
+ *   고유 이름은 발음대로(진리관 → Jinri Hall), 쓰임이 분명한 건물은 뜻으로(체육관 → Gymnasium) 적음
  * - everyFloor: 모든 층에 있는 시설 (분류 칩·검색에 쓰임), notes: 카드 아래 안내 문장
  */
 const BUILDING_EXTRAS = {
+  seungri: { en: "Seungri Hall" },
+  gym: { en: "Gymnasium" },
+  johyung: { en: "Johyung Hall" },
+  mokyang: { en: "Mokyang Hall" },
+  bokji: { en: "Student Welfare Center" },
+  jinri: { en: "Jinri Hall" },
+  gyosu: { en: "Faculty Hall" },
+  baekseokhall: { en: "Baekseok Hall" },
+  insung: { en: "Inseong Hall" },
+  jihye: { en: "Jihye Hall" },
+  art: { en: "College of Arts Building" },
+  jayu: { en: "Jayu Hall" },
+  library: { en: "Baekseok Library" },
+  global: { en: "Global Food Service Hall" },
+  dorm: { en: "Baekseok Dormitory" },
+  changjo: { en: "Changjo Hall" },
   bonbu: {
-    en: "Main Administration Building",
+    en: "Bonbu Building",
     everyFloor: ["restroom"],
     notes: ["화장실: 각 층"],
   },
@@ -99,7 +116,7 @@ const BUILDINGS = [
   { id: "gyosu", name: "교수회관", lat: 36.839697, lng: 127.184804, type: "office", floors: [fl("1층", ["restroom"], "", ["교수회관 1층 식당"]), fl("2층", [], "", ["한식 뷔페"])] },
   { id: "baekseokhall", name: "백석홀", lat: 36.839572, lng: 127.182658, type: "hall", floors: [fl("1층", ["cafe", "restroom"])] },
   { id: "insung", name: "인성관", lat: 36.839405, lng: 127.183558, type: "lecture", floors: [fl("1층", ["printer"])] },
-  { id: "bonbu", name: "본부동", lat: 36.83934, lng: 127.185784, type: "office",
+  { id: "bonbu", name: "본부동", lat: 36.83934, lng: 127.185784, type: "office", elevator: true,
     floors: [fl("지하 1층", [], "", ["학교생활상담센터", "도서관"]), fl("1층", ["atm"], "학사지원팀", ["신한은행 ATM", "KB국민은행 ATM"]),
       fl("3층", ["printer"]), fl("6층", ["convenience", "printer"], "", ["CU 편의점", "프린터"])] },
   { id: "jihye", name: "지혜관", lat: 36.838751, lng: 127.184338, type: "lecture",

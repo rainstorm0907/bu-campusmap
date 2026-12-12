@@ -10,7 +10,11 @@ enum AppConfig {
     /// 백엔드(server/app.py) 주소. 앱 안의 web 폴더(file://)로 열 때 이 주소의 API 를 사용합니다.
     /// - 시뮬레이터 + 내 맥에서 서버 실행: "http://localhost:8000"
     /// - 배포 후: "https://<배포주소>"
-    /// - nil 이면 서버 없이 예시 데이터(web/js/data.js)로 동작
-    /// - 서버가 꺼져 있어도 앱은 예시 데이터로 동작합니다.
-    static let apiBaseURL: String? = "http://localhost:8000"
+    /// - 실제 아이폰: 같은 와이파이의 맥 IP (예: http://192.168.0.69:8000)
+    ///   → ios/Config/Secrets.xcconfig 에 `CAMPUS_API_BASE = http:/$()/192.168.0.69:8000` 처럼 적으면 됨 (깃에 안 올라감)
+    /// - 서버가 꺼져 있어도 앱은 예시 데이터(web/js/data.js)로 동작합니다.
+    static let apiBaseURL: String? = {
+        let v = (Bundle.main.object(forInfoDictionaryKey: "CampusAPIBase") as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
+        return v.isEmpty ? "http://localhost:8000" : v
+    }()
 }
