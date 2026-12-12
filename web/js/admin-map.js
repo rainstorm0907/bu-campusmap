@@ -148,7 +148,10 @@ const CampusAdmin = (() => {
         await sync({ reload: true });
       }, "건물 정보를 고치고 제보를 반영했어요");
     });
-    sync().catch((e) => alert(e.message));
+    // 학식 담당 계정은 지도 관리를 못 해서 자기 메뉴 화면(admin.html)으로 보냄
+    api("GET", "/api/auth/me")
+      .then((me) => (me.role === "admin" ? sync() : location.replace("admin.html")))
+      .catch((e) => alert(e.message));
     const lostId = new URLSearchParams(location.search).get("lost");
     if (lostId) setTimeout(() => hooks.showLost(lostId), document.getElementById("splash") ? 3400 : 0); // 오프닝이 끝난 뒤
   }

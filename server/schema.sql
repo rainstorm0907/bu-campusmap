@@ -4,11 +4,13 @@
 PRAGMA foreign_keys = ON;
 
 -- 관리자 계정 (학생은 로그인 없이 조회·제보 가능)
+-- role: admin = 전체 관리 / staff = 학식 담당 (cafeteria_id 식당의 메뉴만 올림)
 CREATE TABLE IF NOT EXISTS users (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   username      TEXT    NOT NULL UNIQUE,
   password_hash TEXT    NOT NULL,
   role          TEXT    NOT NULL DEFAULT 'admin' CHECK (role IN ('admin', 'staff')),
+  cafeteria_id  TEXT    REFERENCES cafeterias(id) ON DELETE CASCADE,
   created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 

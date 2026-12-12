@@ -2,6 +2,9 @@
 
 - POST /api/auth/login 으로 받은 token 을
   요청 헤더에 `Authorization: Bearer <token>` 으로 넣으면 관리자 API 사용 가능
+- 계정 두 종류
+    admin: 모든 관리자 API (@admin_required)
+    staff: 학식 담당. 자기 식당(cafeteria_id) 메뉴 올리기만 (@login_required + 식당 확인)
 - 학생 기능(조회, 분실물 등록, 제보)은 로그인 없이 사용
 """
 from functools import wraps
@@ -29,7 +32,11 @@ def login(username, password):
     if not user or not check_password_hash(user["password_hash"], password):
         return None
     token = _serializer().dumps({"uid": user["id"]})
-    return token, {"id": user["id"], "username": user["username"], "role": user["role"]}
+    return token, user_dict(user)
+
+
+def user_dict(user):
+    return {"id": user["id"], "username": user["username"], "role": user["role"], "cafeteriaId": user["cafeteria_id"]}
 
 
 def current_user():
@@ -40,15 +47,30 @@ def current_user():
         data = _serializer().loads(header[7:], max_age=TOKEN_MAX_AGE)
     except (BadSignature, SignatureExpired):
         return None
-    return get_db().execute("SELECT id, username, role FROM users WHERE id = ?", (data["uid"],)).fetchone()
+    return get_db().execute("SELECT id, username, role, cafeteria_id FROM users WHERE id = ?", (data["uid"],)).fetchone()
 
 
-def admin_required(fn):
+def login_required(fn):
+    """admin, staff 둘 다 통과. staff 가 쓸 수 있는 API 는 안에서 식당을 확인해야 함"""
     @wraps(fn)
     def wrapper(*args, **kwargs):
         user = current_user()
         if not user:
             return jsonify(error="관리자 로그인이 필요해요."), 401
+        g.user = user
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def admin_required(fn):
+    """admin 만 통과 (학식 담당 staff 는 403)"""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = current_user()
+        if not user:
+            return jsonify(error="관리자 로그인이 필요해요."), 401
+        if user["role"] != "admin":
+            return jsonify(error="학식 담당 계정은 자기 식당 메뉴만 올릴 수 있어요."), 403
         g.user = user
         return fn(*args, **kwargs)
     return wrapper

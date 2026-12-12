@@ -162,9 +162,9 @@ def login():
 
 
 @app.get("/api/auth/me")
-@auth.admin_required
+@auth.login_required
 def me():
-    return jsonify(dict(g.user))
+    return jsonify(auth.user_dict(g.user))
 
 
 # ================================================================
@@ -352,15 +352,18 @@ def list_menus():
 
 
 @app.put("/api/menus")
-@auth.admin_required
+@auth.login_required
 def upsert_menus():
     """메뉴 등록/수정 (여러 개 한 번에). 같은 식당·날짜·끼니가 있으면 덮어씀.
     본문: { "menus": [ { cafeteriaId, date, meal, items: [...] }, ... ] }
     items 가 빈 배열이면 해당 끼니 메뉴를 삭제합니다.
+    학식 담당(staff) 계정은 자기 식당 메뉴만 보낼 수 있어요.
     """
     menus = body().get("menus")
     if not isinstance(menus, list) or not menus:
         raise ApiError("'menus' 배열이 필요해요.")
+    if g.user["role"] != "admin" and any(m.get("cafeteriaId") != g.user["cafeteria_id"] for m in menus):
+        raise ApiError("담당 식당 메뉴만 고칠 수 있어요.", 403)
     db = get_db()
     cafes = {r["id"] for r in db.execute("SELECT id FROM cafeterias")}
     saved = 0
