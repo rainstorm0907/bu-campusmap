@@ -33,6 +33,14 @@
     pending: 0,
   };
   const buildingName = (id) => state.buildings.find((b) => b.id === id)?.name || "";
+  // 단품 메뉴 식당(교수회관 1층, 밀겨울)은 메뉴판이 data.js CAFE_INFO 에 고정 → 날짜별 메뉴 칸 없음
+  const isFixed = (c) => CAFE_INFO[c.id]?.style === "fixed";
+  const hasPin = (l) => l.lat != null && l.lng != null;
+  const lostWhere = (l) => {
+    const name = buildingName(l.buildingId);
+    if (hasPin(l)) return [name && `${name} 근처`, l.place].filter(Boolean).join(", ") || "지도에 표시한 곳";
+    return [name, l.place].filter(Boolean).join(" ");
+  };
 
   /* ---------- 서버 ---------- */
   async function api(method, path, body) {
@@ -136,9 +144,10 @@
 
     if (state.inbox === "lost") {
       return chips + (lost.length ? `<ul class="rows">${lost.map((l) => `<li class="row">
-          ${l.imageUrl ? `<img class="thumb" src="${esc(l.imageUrl)}" alt="" />` : ""}
-          <div><small>${l.type === "found" ? "주웠어요" : "잃어버렸어요"} · ${esc(buildingName(l.buildingId))} ${esc(l.place)} · ${shortDate(l.date)}</small>
+          ${l.imageUrl ? `<a href="${esc(l.imageUrl)}" target="_blank" title="사진 크게 보기"><img class="thumb" src="${esc(l.imageUrl)}" alt="${esc(l.title)} 사진" /></a>` : ""}
+          <div><small>${l.type === "found" ? "주웠어요" : "잃어버렸어요"} · ${esc(lostWhere(l))} · ${shortDate(l.date)}</small>
             <p><b>${esc(l.title)}</b>${l.desc ? ` ${esc(l.desc)}` : ""}</p>${l.contact ? `<small>연락: ${esc(l.contact)}</small>` : ""}
+            ${hasPin(l) ? `<a class="pin-link" href="./?admin&lost=${l.id}">지도에서 위치 보기</a>` : ""}
             <div class="acts small"><button class="btn pri" data-act="lost-done" data-id="${l.id}">찾아감</button><button class="btn danger" data-act="lost-del" data-id="${l.id}">삭제</button></div></div></li>`).join("")}</ul>`
         : `<div class="empty">찾는 중인 분실물이 없어요</div>`);
     }
@@ -236,7 +245,8 @@
       </div>
       ${opts([["lunch", "점심"], ["dinner", "저녁"]], state.meal, "meal")}
       ${state.cafeterias.map((c) => `<div class="cafe"><span><span class="strong">${esc(c.name)}</span> <span class="quiet">${esc(c.hours)}</span></span>
-        <textarea data-cafe="${esc(c.id)}" rows="${Math.max(3, items(c.id).length + 1)}" placeholder="한 줄에 메뉴 하나씩">${esc(items(c.id).join("\n"))}</textarea></div>`).join("")}
+        ${isFixed(c) ? `<p class="quiet">단품 메뉴 식당이라 날짜별 메뉴가 없어요. 학생 화면에는 정해진 메뉴판과 가격이 나와요.</p>`
+          : `<textarea data-cafe="${esc(c.id)}" rows="${Math.max(3, items(c.id).length + 1)}" placeholder="한 줄에 메뉴 하나씩">${esc(items(c.id).join("\n"))}</textarea>`}</div>`).join("")}
       <div class="acts"><button class="btn pri" data-act="menu-save">${state.meal === "lunch" ? "점심" : "저녁"} 메뉴 저장</button></div>`;
   }
   function openEvent(id) {

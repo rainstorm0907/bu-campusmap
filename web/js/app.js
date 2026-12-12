@@ -1906,6 +1906,7 @@
       refresh: () => { CampusMap.setMarkers(BUILDINGS, (b) => onMarker(b)); renderSheet(); },
       select: (id) => selectBuilding(buildingById(id)),
       currentId: () => state.view.id,
+      showLost: (id) => showLostPin(state.lostItems.find((x) => String(x.id) === id)),
     });
     // 위치 권한 창이 오프닝을 덮지 않게, 오프닝이 끝난 뒤에 위치를 물음
     setTimeout(() => locate(true), document.getElementById("splash") ? 3400 : 0);
