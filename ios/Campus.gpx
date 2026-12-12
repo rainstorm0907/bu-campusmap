@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!-- 시연용 위치: 백석대학교 캠퍼스 (진리관 앞). Xcode > Debug > Simulate Location 에서 고름 -->
+<gpx version="1.1" creator="campusmap">
+  <wpt lat="36.84005" lon="127.18450">
+    <name>백석대학교 캠퍼스</name>
+  </wpt>
+</gpx>

@@ -1005,7 +1005,9 @@
     return out;
   }
   function viewSummary(b) {
-    const sub = [b.levels ? `지상 ${b.levels[0]}층${b.levels[1] ? `, 지하 ${b.levels[1]}층` : ""}` : extraOf(b).en || (BUILDING_TYPES[b.type] || [])[1],
+    // 이름 아래: 영어 이름, 그 아래: 층수 · 엘리베이터 (아는 것만)
+    const en = extraOf(b).en || (BUILDING_TYPES[b.type] || [])[1] || "";
+    const sub = [b.levels ? `지상 ${b.levels[0]}층${b.levels[1] ? `, 지하 ${b.levels[1]}층` : ""}` : "",
       b.elevator === false ? "엘리베이터 없음" : b.elevator ? "엘리베이터 있음" : ""].filter(Boolean);
     const rows = floorStack(b);
     const stack = rows.map((r, i) => {
@@ -1022,6 +1024,7 @@
     return `<div class="bcard">
       <div class="bhead"><h2><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1E5FD8" stroke-width="2" stroke-linejoin="round"><path d="M4 21V4h9v17M13 9h7v12M2 21h20M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1"/></svg>${esc(b.name)}</h2>
         <button class="x" data-act="close" aria-label="닫기">${ICON.x}</button></div>
+      ${en ? `<p class="ben">${esc(en)}</p>` : ""}
       ${sub.length ? `<p class="bsub">${sub.map(esc).join('<i class="dot"></i>')}</p>` : ""}
       ${CampusAdmin.block(b)}
       <div class="rbtns">
