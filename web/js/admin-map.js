@@ -4,6 +4,7 @@
  * - 검토할 제보가 있는 건물 마커에 빨간 숫자를 달고,
  *   건물을 누르면 시트 맨 위에 그 건물 제보가 나와요. "반영하기"로 층별 시설을 고치면 지도에 바로 반영돼요.
  * - app.js 는 CampusAdmin.block(b) 로 시트에 넣을 HTML 을 받고, CampusAdmin.attach(...) 로 다시 그리는 방법을 넘겨줘요.
+ * - index.html?admin&lost=3 : admin.html 분실물 탭의 "지도에서 위치 보기" → 그 분실물 핀을 지도에 보여줌
  * - 서버 API: GET /api/reports, PATCH /api/reports/:id, PUT /api/buildings/:id (관리자 토큰)
  */
 const CampusAdmin = (() => {
@@ -148,6 +149,8 @@ const CampusAdmin = (() => {
       }, "건물 정보를 고치고 제보를 반영했어요");
     });
     sync().catch((e) => alert(e.message));
+    const lostId = new URLSearchParams(location.search).get("lost");
+    if (lostId) setTimeout(() => hooks.showLost(lostId), document.getElementById("splash") ? 3400 : 0); // 오프닝이 끝난 뒤
   }
 
   return { active, block, attach };

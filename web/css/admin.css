@@ -67,6 +67,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .empty { padding: 30px 0 14px; text-align: center; color: var(--muted); }
 .more { display: block; width: 100%; border: 0; background: none; color: var(--quiet); font-size: 13px; padding: 12px 0 0; }
 .thumb { flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--soft); }
+.pin-link { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none; }
 
 /* 버튼 (학생 화면과 같음) */
 .acts { display: flex; gap: 8px; margin-top: 16px; }
