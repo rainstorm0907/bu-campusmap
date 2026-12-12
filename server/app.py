@@ -62,6 +62,7 @@ def preflight():
 
 
 _menus_filled_on = None
+LOST_KEEP_DAYS = 30  # 분실물 글은 올린 지 30일이 지나면 자동 정리
 
 if DB_PATH.exists():   # 예전 DB 에 새 칸(분실물 핀 좌표) 붙이기
     _c = connect(); migrate(_c); _c.close()
@@ -78,11 +79,17 @@ def campus_coord(data, key, lo, hi):
 
 @app.before_request
 def fill_menus_daily():
-    """날짜가 바뀐 뒤 첫 요청에서 이번 주 빈 메뉴를 채운다 (menu_auto.py)"""
+    """날짜가 바뀐 뒤 첫 요청에서
+    - 이번 주 빈 메뉴를 채운다 (menu_auto.py)
+    - 올린 지 LOST_KEEP_DAYS 일이 지난 분실물 글을 지운다
+    """
     global _menus_filled_on
     today = date.today()
     if _menus_filled_on != today:
-        menu_auto.fill_week(get_db(), today)
+        db = get_db()
+        menu_auto.fill_week(db, today)
+        db.execute("DELETE FROM lost_items WHERE date < date('now', 'localtime', ?)", (f"-{LOST_KEEP_DAYS} days",))
+        db.commit()
         _menus_filled_on = today
 
 
@@ -165,6 +172,51 @@ def login():
 @auth.login_required
 def me():
     return jsonify(auth.user_dict(g.user))
+
+
+# 학식 담당 계정 (관리자 화면 '계정' 탭)
+@app.get("/api/users")
+@auth.admin_required
+def list_staff():
+    rows = get_db().execute("SELECT * FROM users WHERE role = 'staff' ORDER BY cafeteria_id, username")
+    return jsonify([auth.user_dict(r) for r in rows])
+
+
+@app.post("/api/users")
+@auth.admin_required
+def create_staff():
+    """본문: { username, password, cafeteriaId } → 그 식당 메뉴만 올리는 계정"""
+    data = body()
+    username = text(data, "username", True)
+    if not re.fullmatch(r"[a-z0-9_]{3,20}", username):
+        raise ApiError("아이디는 영어 소문자, 숫자, _ 로 3~20자예요.")
+    password = str(data.get("password") or "")
+    if len(password) < 6:
+        raise ApiError("비밀번호는 6자 이상이어야 해요.")
+    cid = data.get("cafeteriaId")
+    db = get_db()
+    if not db.execute("SELECT 1 FROM cafeterias WHERE id = ?", (cid,)).fetchone():
+        raise ApiError("존재하지 않는 식당이에요.", 404)
+    if cid in menu_auto.FIXED_MENU:
+        raise ApiError("단품 메뉴 식당은 날짜별 메뉴가 없어서 계정을 만들 수 없어요.")
+    if db.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+        raise ApiError("이미 있는 아이디예요.", 409)
+    cur = db.execute("INSERT INTO users (username, password_hash, role, cafeteria_id) VALUES (?, ?, 'staff', ?)",
+                     (username, auth.hash_password(password), cid))
+    db.commit()
+    return jsonify(auth.user_dict(db.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone())), 201
+
+
+@app.delete("/api/users/<int:uid>")
+@auth.admin_required
+def delete_staff(uid):
+    """학식 담당 계정만 지울 수 있음 (관리자 계정은 X)"""
+    db = get_db()
+    if not db.execute("SELECT 1 FROM users WHERE id = ? AND role = 'staff'", (uid,)).fetchone():
+        raise ApiError("없는 학식 담당 계정이에요.", 404)
+    db.execute("DELETE FROM users WHERE id = ?", (uid,))
+    db.commit()
+    return jsonify(ok=True)
 
 
 # ================================================================

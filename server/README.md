@@ -99,6 +99,9 @@ erDiagram
 |---|---|---|
 | POST | `/api/auth/login` | `{username, password}` → `{token, user, expiresIn}` (토큰 유효시간 12시간) |
 | GET 🔒 | `/api/auth/me` | 로그인한 계정 정보 `{id, username, role: admin\|staff, cafeteriaId}` (학식 담당 계정도 사용 가능) |
+| GET 🔒 | `/api/users` | 학식 담당 계정 목록 `[{id, username, role, cafeteriaId}]` |
+| POST 🔒 | `/api/users` | `{username, password, cafeteriaId}` 학식 담당 계정 만들기. 아이디는 영어 소문자·숫자·`_` 3~20자, 비밀번호 6자 이상, 단품 메뉴 식당(c2, c4)은 안 됨. 같은 아이디는 `409` |
+| DELETE 🔒 | `/api/users/:id` | 학식 담당 계정 삭제 (관리자 계정은 못 지움) |
 | GET | `/api/health` | 서버 상태 확인 (프론트가 온라인 여부 판단에 사용) |
 
 ### 건물·시설 (3번 지도, 5번 상세 화면)
@@ -204,7 +207,7 @@ erDiagram
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| GET | `/api/lost` | 해결되지 않은 것만 보여줘요. `?all=1`이면 전체 |
+| GET | `/api/lost` | 해결되지 않은 것만 보여줘요. `?all=1`이면 전체. 올린 지 30일이 지난 글은 날짜가 바뀐 뒤 첫 요청 때 서버가 지워요 |
 | POST | `/api/lost` | `{type: lost\|found, title, buildingId, place, desc, contact, imageUrl?}` (로그인 불필요) |
 | PATCH 🔒 | `/api/lost/:id` | `{resolved: true}` (주인 찾음 처리) |
 | DELETE 🔒 | `/api/lost/:id` | 삭제 |
@@ -259,7 +262,7 @@ const { url } = await (await fetch(base + "/api/uploads", { method: "POST", body
 
 | 담당 | 쓰는 API |
 |---|---|
-| 2번 데이터·관리자 | `auth/login`, `PUT menus`, `POST/PUT buildings`, `GET/PATCH reports`, `PATCH/DELETE lost`, `events` 추가/수정/삭제, `GET/DELETE reviews`, `DELETE buildings/:id/crowd` |
+| 2번 데이터·관리자 | `auth/login`, `PUT menus`, `POST/PUT buildings`, `GET/PATCH reports`, `PATCH/DELETE lost`, `events` 추가/수정/삭제, `GET/DELETE reviews`, `DELETE buildings/:id/crowd`, `GET/POST/DELETE users` |
 | 3번 지도 | `GET buildings`, `GET facility-types` |
 | 4번 챗봇 | `POST chat`, `chatbot.py` 교체 (DB 직접 조회 가능) |
 | 5번 상세·제보 | `GET buildings/:id`, `GET menus`, `GET/POST menu-votes`, `GET/POST lost`, `POST reports`, `POST uploads` |
