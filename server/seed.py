@@ -204,6 +204,9 @@ CAFETERIAS = [{'id': 'c1', 'name': '백석생활관 식당', 'buildingId': 'dorm
  {'id': 'c5', 'name': '교수회관 2층 한식 뷔페', 'buildingId': 'gyosu', 'floor': '2층', 'hours': '10:40 ~ 14:00', 'price': '7,000원'},
  {'id': 'c6', 'name': '창조관 식당', 'buildingId': 'changjo', 'floor': '1층', 'hours': '11:00 ~ 14:00', 'price': '7,000원'}]
 
+# 학식 담당 계정 (식당 id → 아이디). 날마다 메뉴가 바뀌는 뷔페 식당만. 단품 식당(c2, c4)은 메뉴판이 고정이라 없음
+STAFF_ACCOUNTS = {"c1": "dorm", "c3": "angol", "c5": "gyosu", "c6": "changjo"}
+
 # 학사·동아리·축제 일정 (web/js/data.js 의 EVENTS 와 같은 내용. 학사일정은 백석대 홈페이지 기준 2026-11-28. 운영 중에는 관리자 API 로 수정)
 EVENTS = [
     {"cat": "academic", "start": "2026-09-01", "title": "제2학기 개시일, 개강일"},
@@ -278,8 +281,12 @@ def seed(conn):
     password = os.environ.get("ADMIN_PASSWORD", "admin1234")
     conn.execute("INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')",
                  (username, hash_password(password)))
+    staff_pw = os.environ.get("STAFF_PASSWORD", "menu1234")
+    conn.executemany("INSERT INTO users (username, password_hash, role, cafeteria_id) VALUES (?, ?, 'staff', ?)",
+                     [(name, hash_password(staff_pw), cid) for cid, name in STAFF_ACCOUNTS.items()])
     conn.commit()
     print(f"관리자 계정: {username} / {password}  (배포 전 꼭 ADMIN_PASSWORD 로 바꾸세요)")
+    print(f"학식 담당 계정: {', '.join(STAFF_ACCOUNTS.values())} / {staff_pw}  (자기 식당 메뉴만 올릴 수 있어요)")
 
 
 if __name__ == "__main__":

@@ -43,6 +43,9 @@ def migrate(conn):
     for col in ("lat", "lng"):
         if cols and col not in cols:
             conn.execute(f"ALTER TABLE lost_items ADD COLUMN {col} REAL")
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    if cols and "cafeteria_id" not in cols:
+        conn.execute("ALTER TABLE users ADD COLUMN cafeteria_id TEXT REFERENCES cafeterias(id) ON DELETE CASCADE")
     conn.commit()
 
 

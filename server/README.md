@@ -8,12 +8,13 @@ Flask와 SQLite로 만든 서버예요. 이 서버 하나가 **web 폴더(프론
 ```bash
 cd server
 pip install -r requirements.txt
-python seed.py          # 최초 1회: DB 생성, 예시 데이터, 관리자 계정(admin / admin1234)
+python seed.py          # 최초 1회: DB 생성, 예시 데이터, 관리자 계정(admin / admin1234), 학식 담당 계정(dorm·angol·gyosu·changjo / menu1234)
 python app.py           # http://localhost:8000
 ```
 
 - DB를 처음부터 다시 만들 때: `python seed.py --reset`
-- 관리자 비밀번호 지정: `ADMIN_PASSWORD=원하는비번 python seed.py --reset`
+- 관리자 비밀번호 지정: `ADMIN_PASSWORD=원하는비번 python seed.py --reset` (학식 담당 계정은 `STAFF_PASSWORD`)
+- 학식 담당 계정 확인: `python -m unittest test_staff`
 - iOS 시뮬레이터: `ios/CampusMap/AppConfig.swift`의 `apiBaseURL`이 기본값 `http://localhost:8000`이에요.
   실제 아이폰에서 테스트하려면 맥의 IP(예: `http://192.168.0.10:8000`)나 배포 주소로 바꿔야 해요.
 
@@ -36,7 +37,7 @@ python app.py           # http://localhost:8000
 server/
   app.py        라우트(API) 전체
   db.py         DB 연결, 행 → JSON 변환 (snake_case → camelCase)
-  auth.py       관리자 로그인 토큰, @admin_required
+  auth.py       관리자 로그인 토큰, @admin_required(관리자만), @login_required(학식 담당 포함)
   schema.sql    테이블 정의
   seed.py       DB 생성 + 예시 데이터 (web/js/data.js와 같은 내용)
   feedback.py   혼잡도·평가 계산
@@ -88,15 +89,16 @@ erDiagram
 
 ## 4. API 명세
 
-- 공통: JSON 요청·응답. 에러는 항상 `{ "error": "메시지" }` 형태와 400/401/404/409 상태 코드로 와요.
+- 공통: JSON 요청·응답. 에러는 항상 `{ "error": "메시지" }` 형태와 400/401/403/404/409 상태 코드로 와요.
 - 🔒 표시가 있는 API는 헤더에 `Authorization: Bearer <token>`이 필요해요 (관리자 전용).
+- 학식 담당 계정(`role: staff`)은 `PUT /api/menus`로 자기 식당 메뉴만 올릴 수 있어요. 다른 🔒 API나 다른 식당 메뉴는 `403`이에요.
 
 ### 인증
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | POST | `/api/auth/login` | `{username, password}` → `{token, user, expiresIn}` (토큰 유효시간 12시간) |
-| GET 🔒 | `/api/auth/me` | 로그인한 관리자 정보 |
+| GET 🔒 | `/api/auth/me` | 로그인한 계정 정보 `{id, username, role: admin\|staff, cafeteriaId}` (학식 담당 계정도 사용 가능) |
 | GET | `/api/health` | 서버 상태 확인 (프론트가 온라인 여부 판단에 사용) |
 
 ### 건물·시설 (3번 지도, 5번 상세 화면)
@@ -124,7 +126,7 @@ erDiagram
 | GET | `/api/cafeterias` | `[{id, name, buildingId, floor, hours, price}]` |
 | POST / PUT / DELETE 🔒 | `/api/cafeterias(/:id)` | 식당 관리 |
 | GET | `/api/menus?from=YYYY-MM-DD&to=YYYY-MM-DD&cafeteriaId=` | `[{cafeteriaId, date, meal, items}]` (기본값: 오늘) |
-| PUT 🔒 | `/api/menus` | `{menus: [{cafeteriaId, date, meal, items}]}` 여러 개를 한 번에 등록·수정. `items: []`를 보내면 삭제 |
+| PUT 🔒 | `/api/menus` | `{menus: [{cafeteriaId, date, meal, items}]}` 여러 개를 한 번에 등록·수정. `items: []`를 보내면 삭제. 학식 담당 계정은 자기 식당만 |
 
 `meal`은 `breakfast`, `lunch`, `dinner` 중 하나예요 (현재 프론트는 점심과 저녁만 표시).
 

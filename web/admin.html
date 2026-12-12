@@ -13,14 +13,14 @@
   <main class="sheet">
     <header class="top">
       <img src="icons/icon-192.png" alt="" width="30" height="30" />
-      <b>캠퍼스맵 관리자</b>
+      <b id="title">캠퍼스맵 관리자</b>
       <a id="mapLink" href="./" class="link">지도 보기</a>
       <button id="logout" class="link" hidden>로그아웃</button>
     </header>
 
     <!-- 로그인 -->
     <form id="loginForm" class="login" hidden>
-      <p class="quiet">학생들이 올린 제보를 지도에 반영하고, 학식과 일정을 관리해요.</p>
+      <p class="quiet">학생들이 올린 제보를 지도에 반영하고, 학식과 일정을 관리해요. 식당 담당자는 자기 식당 메뉴를 올려요.</p>
       <label>아이디 <input name="username" autocomplete="username" required /></label>
       <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required /></label>
       <p id="loginError" class="error" hidden></p>

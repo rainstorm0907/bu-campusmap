@@ -5,6 +5,7 @@
  *   제보: 학생이 올린 것 (수정 제보 → 건물에 반영, 분실물 → 찾아감, 평가 → 삭제)
  *   건물: 층별 시설 고치기, 혼잡도 초기화
  *   학식·일정: 날짜별 학식 메뉴 입력, 일정 추가·수정
+ * - 학식 담당 계정(role: staff)은 탭 없이 자기 식당 메뉴 입력 칸만 보여요.
  * - 모양은 학생 화면 하단 시트(style.css)와 같게 맞췄어요.
  */
 (() => {
@@ -31,7 +32,9 @@
     cafeterias: [],
     events: [],
     pending: 0,
+    user: null,          // { username, role: admin | staff, cafeteriaId }
   };
+  const isStaff = () => state.user?.role === "staff";
   const buildingName = (id) => state.buildings.find((b) => b.id === id)?.name || "";
   // 단품 메뉴 식당(교수회관 1층, 밀겨울)은 메뉴판이 data.js CAFE_INFO 에 고정 → 날짜별 메뉴 칸 없음
   const isFixed = (c) => CAFE_INFO[c.id]?.style === "fixed";
@@ -84,6 +87,7 @@
     localStorage.removeItem(TOKEN_KEY);
     $("#app").hidden = true;
     $("#logout").hidden = true;
+    $("#title").textContent = "캠퍼스맵 관리자";
     $("#mapLink").href = "./";
     $("#mapLink").textContent = "지도 보기";
     $("#loginForm").hidden = false;
@@ -97,7 +101,7 @@
       const res = await api("POST", "/api/auth/login", { username: f.username.value, password: f.password.value });
       localStorage.setItem(TOKEN_KEY, res.token);
       f.reset();
-      start();
+      start(res.user);
     } catch (err) {
       $("#loginError").hidden = false;
       $("#loginError").textContent = err.message;
@@ -105,7 +109,19 @@
   });
   $("#logout").addEventListener("click", () => showLogin());
 
-  async function start() {
+  async function start(user) {
+    state.user = user;
+    if (isStaff()) {
+      // 학식 담당: 자기 식당 메뉴만
+      state.cafeterias = (await api("GET", "/api/cafeterias")).filter((c) => c.id === user.cafeteriaId);
+      state.tab = "food";
+      state.food = "menu";
+      $("#title").textContent = `${state.cafeterias[0]?.name || "학식"} 메뉴 관리`;
+      $("#loginForm").hidden = true;
+      $("#app").hidden = false;
+      $("#logout").hidden = false;
+      return render();
+    }
     const [buildings, types, cafes] = await Promise.all([api("GET", "/api/buildings"), api("GET", "/api/facility-types"), api("GET", "/api/cafeterias")]);
     state.buildings = buildings.sort((a, b) => a.name.localeCompare(b.name, "ko"));
     state.facilities = Object.entries(types);
@@ -128,6 +144,7 @@
     } catch (e) {
       html = `<div class="empty">불러오지 못했어요<br><small class="quiet">${esc(e.message)}</small></div>`;
     }
+    $("#tabs").hidden = isStaff();
     $("#tabs").innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${state.tab === k ? "on" : ""}">${l}${k === "inbox" && state.pending ? `<span class="count">${state.pending}</span>` : ""}</button>`).join("");
     $("#view").innerHTML = html;
   }
@@ -224,7 +241,7 @@
     return ymd(d);
   }
   async function viewFood() {
-    const chips = opts([["menu", "학식 메뉴"], ["events", "일정"]], state.food, "food");
+    const chips = isStaff() ? "" : opts([["menu", "학식 메뉴"], ["events", "일정"]], state.food, "food");
     if (state.food === "events") {
       const today = ymd(new Date());
       state.events = await api("GET", `/api/events?from=${today}`);
@@ -343,8 +360,7 @@
     }
     if (!localStorage.getItem(TOKEN_KEY)) return showLogin();
     try {
-      await api("GET", "/api/auth/me");
-      await start();
+      await start(await api("GET", "/api/auth/me"));
     } catch {
       showLogin();
     }
