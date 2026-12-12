@@ -391,9 +391,12 @@
       return q.split(/\s+/).every((w) => text.includes(w) || flat.includes(w)) || flat.includes(q.replace(/\s+/g, ""));
     });
   }
+  /** 분실물은 올린 지 30일이 지나면 목록에서 자동으로 정리 */
+  const LOST_KEEP_DAYS = 30;
+  const freshLost = (i) => !i.resolved && (!i.date || (parseYmd(today()) - parseYmd(i.date)) / 86400000 <= LOST_KEEP_DAYS);
   function matchLost() {
     const q = state.query.trim().toLowerCase();
-    return state.lostItems
+    return state.lostItems.filter(freshLost)
       .filter((i) => state.lostFilter === "all" || i.type === state.lostFilter)
       .filter((i) => !q || `${i.title} ${i.place} ${i.desc}`.toLowerCase().includes(q))
       .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -409,7 +412,7 @@
   const hasPin = (i) => Number.isFinite(Number(i.lat)) && Number.isFinite(Number(i.lng)) && i.lat !== null && i.lat !== "";
   const lostWhere = (i) => {
     const name = buildingById(i.buildingId)?.name || "";
-    if (hasPin(i)) return [name && `${name} 근처`, i.place].filter(Boolean).join(", ") || "지도에 표시한 곳";
+    if (hasPin(i)) return i.place || (name ? `${name} 근처` : "지도에 표시한 곳");
     return [name, i.place].filter(Boolean).join(" ");
   };
   const imgUrl = (u) => (u ? (typeof Api !== "undefined" && Api.fileUrl ? Api.fileUrl(u) : u) : "");
@@ -603,7 +606,7 @@
       <div class="head"><p class="strong">${noName ? "" : `${esc(c.name)} `}<span class="live ${open ? "open" : ""}">${open ? "지금 운영 중" : "운영 시간 아님"}</span></p><span class="quiet">${esc(c.price || "")}</span></div>
       <small>${esc(b?.name)} ${esc(c.floor || "")}, ${esc(c.hours)}</small>
       ${body}
-      ${pop ? `<p class="pop ${pop.cls}">${esc(pop.text)}${pop.n ? ` <span>(평가 ${pop.n}개)</span>` : ""}</p>` : ""}
+      ${pop ? `<p class="pop ${pop.cls}">${esc(pop.text)}</p>` : ""}
     </div>`;
   };
 
@@ -615,7 +618,8 @@
       return `<div class="head"><h2>분실물</h2><button class="link" data-act="lost-add">분실물 올리기</button></div>
         <div class="opts">${[["all", "전체"], ["lost", "잃어버렸어요"], ["found", "주웠어요"]].map(([k, l]) =>
           `<button data-act="lost-filter" data-f="${k}" class="${state.lostFilter === k ? "on" : ""}">${l}</button>`).join("")}</div>
-        <ul class="rows">${items.length ? items.map(lostRow).join("") : `<li class="empty">등록된 분실물이 없어요</li>`}</ul>`;
+        <ul class="rows">${items.length ? items.map(lostRow).join("") : `<li class="empty">등록된 분실물이 없어요</li>`}</ul>
+        <p class="quiet lost-note">올린 지 ${LOST_KEEP_DAYS}일이 지난 분실물은 목록에서 자동으로 정리돼요.</p>`;
     }
     if (c === "food") {
       const rows = CAFETERIAS.map((x) => ({ x, b: buildingById(x.buildingId) }))
@@ -626,7 +630,7 @@
       return `<div class="head"><h2>학식</h2><span class="quiet">${state.userPos ? "가까운 순" : ""}</span></div>
         <div class="seg food-mode"><button data-act="food-mode" data-m="buffet" class="${fixed ? "" : "on"}">뷔페</button><button data-act="food-mode" data-m="fixed" class="${fixed ? "on" : ""}">단품 메뉴</button></div>
         ${fixed ? `<p class="quiet food-help">정해진 메뉴를 골라 주문하는 식당이에요. 식당을 누르면 전체 메뉴와 가격이 나와요.</p>` : dayMealChips()}
-        ${list.map(({ x, b }) => `<div class="tapblock" data-act="cafe" data-id="${esc(x.id)}">${cafeBlock(x, false)}<span class="quiet">${walk(b)}</span></div>`).join("")}`;
+        ${list.map(({ x }) => `<div class="tapblock" data-act="cafe" data-id="${esc(x.id)}">${cafeBlock(x, false)}</div>`).join("")}`;
     }
     if (c === "convenience" && !state.query) return viewStores();
     if (c === "atm" && !state.query) return viewAtms();
@@ -1045,7 +1049,7 @@
         : `<div class="acts small"><button class="btn" data-act="crowd" data-v="busy">지금 붐벼요</button><button class="btn" data-act="crowd" data-v="calm">지금 한산해요</button></div>`}
         <p class="sub">층마다 있는 것</p>
         <ul class="facts">${floors.map((f) => `<li><span>${esc(f.floor)}</span><span class="muted">${f.facilities.map((t) => FACILITY_TYPES[t] || t).join(", ")}${f.note ? `, ${esc(f.note)}` : ""}</span></li>`).join("") || `<li class="quiet">아직 등록된 층 정보가 없어요</li>`}</ul>
-        ${reports.length ? `<p class="sub">이 건물에 올라온 제보</p><ul class="rows">${reports.map((r) => `<li class="row"><div><p>${esc(r.content)}</p><small>${esc(r.floor || "")} ${esc(korDate(r.date))}, ${REPORT_STATUS[r.status] || "검토 대기"}</small></div></li>`).join("")}</ul>` : ""}`;
+        ${reports.length ? `<p class="sub">이 건물에 올라온 제보</p><ul class="rows">${reports.map((r) => `<li class="row"><div><p>${esc(r.content)}</p><small>${esc(korDate(r.date))}, ${REPORT_STATUS[r.status] || "검토 대기"}</small></div></li>`).join("")}</ul>` : ""}`;
     } else if (state.pageTab === "floors") {
       const i = Math.min(state.floorIdx, Math.max(0, floors.length - 1));
       const f = floors[i];
@@ -1404,7 +1408,7 @@
     $("#lostModal").showModal();
   }
 
-  /** 분실물 상세: 사진, 구분, 위치, 올린 시각, 설명, 연락처 */
+  /** 분실물 상세: 사진, 구분, 위치, 올린 시각, 설명 */
   function openLostDetail(i) {
     if (!i) return;
     let dlg = $("#lostDetail");
@@ -1427,7 +1431,6 @@
       ["구분", lost ? "잃어버렸어요" : "주웠어요"],
       ["위치", lostWhere(i) || "-"],
       ["올린 시각", postedAt(i)],
-      ["연락처", i.contact || "없음"],
     ];
     dlg.innerHTML = `<div class="ldet">
         ${i.imageUrl ? `<img class="ldet-img" src="${esc(imgUrl(i.imageUrl))}" alt="${esc(i.title)} 사진">` : `<div class="ldet-noimg">사진 없음</div>`}

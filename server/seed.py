@@ -73,8 +73,8 @@ BUILDINGS = [{'id': 'seungri',
   'levels': None,
   'elevator': None,
   'floors': [{'floor': '지하 1층', 'facilities': [], 'note': '', 'places': ['밀겨울']},
-             {'floor': '1층', 'facilities': ['cafe'], 'note': '', 'places': []},
-             {'floor': '2층', 'facilities': ['convenience', 'printer', 'restroom'], 'note': '', 'places': ['세븐일레븐']}]},
+             {'floor': '1층', 'facilities': ['cafe', 'convenience'], 'note': '', 'places': ['카페', '세븐일레븐']},
+             {'floor': '2층', 'facilities': ['printer', 'restroom'], 'note': '', 'places': []}]},
  {'id': 'jinri',
   'name': '진리관',
   'lat': 36.840169,
@@ -134,7 +134,7 @@ BUILDINGS = [{'id': 'seungri',
   'levels': None,
   'elevator': None,
   'floors': [{'floor': '1층', 'facilities': ['printer', 'cafe'], 'note': '', 'places': []},
-             {'floor': '2층', 'facilities': ['convenience'], 'note': '', 'places': ['CU']}]},
+             {'floor': '3층', 'facilities': ['convenience'], 'note': '', 'places': ['CU']}]},
  {'id': 'art',
   'name': '예술대학동',
   'lat': 36.838723,
@@ -143,7 +143,8 @@ BUILDINGS = [{'id': 'seungri',
   'type': 'art',
   'levels': None,
   'elevator': None,
-  'floors': [{'floor': '1층', 'facilities': ['restroom'], 'note': '', 'places': []}]},
+  'floors': [{'floor': '1층', 'facilities': ['restroom'], 'note': '', 'places': []},
+             {'floor': '5층', 'facilities': ['convenience'], 'note': '', 'places': ['CU']}]},
  {'id': 'jayu',
   'name': '자유관',
   'lat': 36.838462,
@@ -193,9 +194,8 @@ BUILDINGS = [{'id': 'seungri',
   'type': 'lecture',
   'levels': None,
   'elevator': None,
-  'floors': [{'floor': '1층', 'facilities': [], 'note': '', 'places': ['창조관 식당']},
-             {'floor': '4층', 'facilities': ['printer'], 'note': '실습실', 'places': []},
-             {'floor': '8층', 'facilities': ['convenience'], 'note': '', 'places': ['GS25']}]}]
+  'floors': [{'floor': '1층', 'facilities': ['convenience'], 'note': '', 'places': ['창조관 식당', 'GS25']},
+             {'floor': '4층', 'facilities': ['printer'], 'note': '실습실', 'places': []}]}]
 
 CAFETERIAS = [{'id': 'c1', 'name': '백석생활관 식당', 'buildingId': 'dorm', 'floor': '1층', 'hours': '11:00 ~ 14:00', 'price': ''},
  {'id': 'c2', 'name': '교수회관 1층 식당', 'buildingId': 'gyosu', 'floor': '1층', 'hours': '08:30 ~ 17:00', 'price': '메뉴마다 달라요'},
@@ -249,7 +249,7 @@ EVENTS = [
     {"cat": "academic", "start": "2027-02-23", "end": "2027-03-08", "title": "2027-1학기 수강신청 정정 기간(전체)", "due": "정정 마감"},
 ]
 
-LOST_ITEMS = [('found', '파란색 텀블러', 'library', '3층 열람실', '', '도서관 안내데스크'), ('lost', '학생증', 'jihye', '2층 편의점 근처', '이름 김OO', '오픈채팅')]
+LOST_ITEMS = [('found', '파란색 텀블러', 'library', '3층 열람실', '', '도서관 안내데스크'), ('lost', '학생증', 'jihye', '3층 편의점 근처', '이름 김OO', '오픈채팅')]
 
 
 def seed(conn):

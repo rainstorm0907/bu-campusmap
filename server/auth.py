@@ -23,7 +23,9 @@ def _serializer():
 
 
 def hash_password(pw):
-    return generate_password_hash(pw)
+    # macOS 기본 python3 에는 hashlib.scrypt 가 없어 pbkdf2 로 대신 (check_password_hash 는 둘 다 읽음)
+    import hashlib
+    return generate_password_hash(pw) if hasattr(hashlib, "scrypt") else generate_password_hash(pw, method="pbkdf2:sha256")
 
 
 def login(username, password):

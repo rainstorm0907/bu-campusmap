@@ -821,3 +821,8 @@ body.picking .fab, body.picking #fixReport { visibility: hidden; }
 .cafe-view .cv-head small { color: #8a93a3; font-size: 13px; }
 /* 식당 칩: 누르면 식당 화면 (전화 아이콘 대신 › ) */
 .fchips .cchip::after { -webkit-mask: none; mask: none; background: none; content: "›"; width: auto; height: auto; font-size: 16px; line-height: 1; opacity: .6; }
+/* 분실물 등록·상세: 단어 중간에서 줄이 바뀌지 않게 */
+.ldet-body, .ldet-desc, dialog textarea, .row small { word-break: keep-all; overflow-wrap: break-word; }
+.ldet-acts .btn { white-space: nowrap; }
+.ldet-acts { flex-wrap: nowrap; }
+.ldet-acts .btn.pri { flex: 1; }
