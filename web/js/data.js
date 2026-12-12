@@ -31,8 +31,8 @@ const BUILDING_TYPES = {
 
 /**
  * 서버 DB 에 칸이 없는 건물 추가 정보 (서버로 열어도 이 값을 덧붙임)
- * - en: 건물 영어 이름 (요약 카드 이름 아래). 학교 공식 영문 표기를 찾지 못해, 본부동은 조원이 정한 이름,
- *   나머지는 고유 이름은 발음대로(진리관 → Jinri Hall), 쓰임이 분명한 건물은 뜻으로(체육관 → Gymnasium) 적음
+ * - en: 건물 영어 이름 (요약 카드 이름 아래). 학교 공식 영문 표기를 찾지 못해, 모든 건물
+ *   고유 이름은 발음대로(진리관 → Jinri Hall), 쓰임이 분명한 건물은 뜻으로(체육관 → Gymnasium) 적음
  * - everyFloor: 모든 층에 있는 시설 (분류 칩·검색에 쓰임), notes: 카드 아래 안내 문장
  */
 const BUILDING_EXTRAS = {
@@ -53,7 +53,7 @@ const BUILDING_EXTRAS = {
   dorm: { en: "Baekseok Dormitory" },
   changjo: { en: "Changjo Hall" },
   bonbu: {
-    en: "Main Administration Building",
+    en: "Bonbu Building",
     everyFloor: ["restroom"],
     notes: ["화장실: 각 층"],
   },
