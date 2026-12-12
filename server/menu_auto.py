@@ -13,6 +13,8 @@ import random
 from datetime import date, timedelta
 
 MEAL = "lunch"
+# 단품 메뉴 식당 (정해진 메뉴를 골라 주문 → 날마다 바뀌는 메뉴가 없음). web/js/data.js 의 CAFE_INFO 와 같게
+FIXED_MENU = {"c2", "c4"}
 
 RICE = ["쌀밥", "흑미밥", "잡곡밥", "보리밥", "기장밥"]
 SOUP = ["된장국", "미역국", "콩나물국", "어묵국", "북엇국", "김치찌개", "순두부찌개", "부대찌개",
@@ -34,7 +36,7 @@ def fetch_menus(conn, target):
     """해당 날짜 메뉴: [{"cafeteria_id": "c1", "meal": "lunch", "items": [...]}, ...]"""
     if target.weekday() >= 5:  # 주말 미운영
         return []
-    ids = [r[0] for r in conn.execute("SELECT id FROM cafeterias ORDER BY id")]
+    ids = [r[0] for r in conn.execute("SELECT id FROM cafeterias ORDER BY id") if r[0] not in FIXED_MENU]
     return [{"cafeteria_id": cid, "meal": MEAL, "items": random_menu(cid, target)} for cid in ids]
 
 

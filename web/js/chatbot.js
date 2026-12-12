@@ -197,7 +197,7 @@ const CampusBot = (() => {
       text: `${fac.label}${o ? `, ${o.label}에서 가까운 순이에요.` : `${josa(fac.label, "은", "는")} ${rows.length}곳에 있어요.`}`,
       cards: [{ kind: "list", rows }],
       buildingId: rows[0].buildingId,
-      chips: ["ATM 어디 있어?", "정수기", "가까운 카페"].filter((c) => !c.includes(fac.label)),
+      chips: ["ATM 어디 있어?", "프린터 어디 있어?", "가까운 카페"].filter((c) => !c.includes(fac.label)),
     };
   }
 
@@ -325,7 +325,7 @@ const CampusBot = (() => {
   }
 
   /** 되묻는 중인 길찾기에 대한 대답이면 이어서 처리 ("본부동이야", "현재 위치에서", "취소") */
-  const NEW_TOPIC = ["학식", "메뉴", "밥", "편의점", "atm", "은행", "일정", "마감", "분실", "프린터", "카페", "정수기", "몇시", "층별", "안녕", "도움"];
+  const NEW_TOPIC = ["학식", "메뉴", "밥", "편의점", "atm", "은행", "일정", "마감", "분실", "프린터", "카페", "몇시", "층별", "안녕", "도움"];
   function continuePending(t, ctx) {
     const p = memory.pending;
     if (!p || p.type !== "route") return null;

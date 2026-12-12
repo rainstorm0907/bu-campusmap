@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS lost_items (
   title       TEXT NOT NULL,
   building_id TEXT REFERENCES buildings(id) ON DELETE SET NULL,
   place       TEXT NOT NULL DEFAULT '',
+  lat         REAL,                          -- 지도에 핀으로 찍은 위치 (모르면 NULL)
+  lng         REAL,
   description TEXT NOT NULL DEFAULT '',
   contact     TEXT NOT NULL DEFAULT '',
   image_url   TEXT,

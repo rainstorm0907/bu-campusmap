@@ -30,6 +30,7 @@ final class NativeMap: NSObject, WKScriptMessageHandler, NMFMapViewTouchDelegate
     }
     private var markers: [String: NMFMarker] = [:]
     private var lineOverlays: [NMFOverlay] = []
+    private var pinMarker: NMFMarker?   // 분실물 위치 핀
     private var logo: NMFMarker?
     private var topInset: CGFloat = 0
     private var authFailed = false
@@ -40,8 +41,14 @@ final class NativeMap: NSObject, WKScriptMessageHandler, NMFMapViewTouchDelegate
         view.touchDelegate = self
         view.setLayerGroup(NMF_LAYER_GROUP_BUILDING, isEnabled: true)
         view.buildingHeight = 1
-        view.minZoomLevel = 14
+        view.minZoomLevel = 15
         view.logoAlign = .leftTop
+        // 학교 밖으로 지도가 나가지 않게 (캠퍼스 둘레 약 400m 까지만)
+        view.extent = NMGLatLngBounds(southWestLat: 36.8330, southWestLng: 127.1770, northEastLat: 36.8470, northEastLng: 127.1940)
+        // 각도: 두 손가락을 함께 위아래로 밀면 기울기, 두 손가락으로 돌리면 방향이 바뀜 (한 손가락은 이동만)
+        view.isTiltGestureEnabled = true
+        view.isRotateGestureEnabled = true
+        view.maxTilt = 63
     }
 
     // MARK: 웹 → 지도
@@ -76,6 +83,21 @@ final class NativeMap: NSObject, WKScriptMessageHandler, NMFMapViewTouchDelegate
             if let pos { view.locationOverlay.location = NMGLatLng(lat: pos["lat"] ?? 0, lng: pos["lng"] ?? 0) }
         case "lines":
             setLines(from: body["from"] as? [String: Double], targets: body["targets"] as? [[String: Any]] ?? [])
+        case "pick":
+            // 웹 화면의 한 점(분실물 핀 끝) → 지도 좌표. 웹과 지도는 같은 크기로 겹쳐 있음
+            let ll = view.projection.latlng(from: CGPoint(x: cg(body["x"]), y: cg(body["y"])))
+            js("picked(\(ll.lat), \(ll.lng))")
+        case "pin":
+            pinMarker?.mapView = nil
+            pinMarker = nil
+            if let pos = body["pos"] as? [String: Double], let lat = pos["lat"], let lng = pos["lng"] {
+                let m = NMFMarker(position: NMGLatLng(lat: lat, lng: lng))
+                m.iconTintColor = UIColor(red: 0.90, green: 0.25, blue: 0.25, alpha: 1)
+                m.captionText = body["label"] as? String ?? ""
+                m.zIndex = 300
+                m.mapView = view
+                pinMarker = m
+            }
         default: break
         }
     }

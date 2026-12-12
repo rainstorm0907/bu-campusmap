@@ -37,6 +37,15 @@ def init_schema(conn):
     conn.commit()
 
 
+def migrate(conn):
+    """예전에 만든 DB 에 새로 생긴 칸을 붙임 (지우지 않고)"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(lost_items)")}
+    for col in ("lat", "lng"):
+        if cols and col not in cols:
+            conn.execute(f"ALTER TABLE lost_items ADD COLUMN {col} REAL")
+    conn.commit()
+
+
 # ---------------------------------------------------------------
 #  DB 행 → 프론트엔드(js) 형태로 변환
 #  ※ 프론트는 camelCase(buildingId 등)를 사용하므로 여기서 맞춰줌
@@ -92,7 +101,9 @@ def lost_dict(row):
     return {
         "id": row["id"], "type": row["type"], "title": row["title"], "buildingId": row["building_id"],
         "place": row["place"], "desc": row["description"], "contact": row["contact"],
+        "lat": row["lat"] if "lat" in row.keys() else None, "lng": row["lng"] if "lng" in row.keys() else None,
         "imageUrl": row["image_url"], "resolved": bool(row["resolved"]), "date": row["date"],
+        "createdAt": row["created_at"] if "created_at" in row.keys() else None,
     }
 
 

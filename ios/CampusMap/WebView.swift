@@ -59,6 +59,7 @@ struct WebView: UIViewRepresentable {
         root.addSubview(webView)
         map?.webView = webView
         context.coordinator.webView = webView
+        webView.navigationDelegate = context.coordinator   // 전화(tel:) 링크를 전화 앱으로
 
         if let remote = AppConfig.remoteURL {
             webView.load(URLRequest(url: remote))
@@ -71,10 +72,21 @@ struct WebView: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Context) {}
 
     // MARK: - 위치 브릿지
-    final class Coordinator: NSObject, WKScriptMessageHandler, CLLocationManagerDelegate {
+    final class Coordinator: NSObject, WKScriptMessageHandler, CLLocationManagerDelegate, WKNavigationDelegate {
         weak var webView: WKWebView?
         private let manager = CLLocationManager()
         private var pending = false
+
+        /// tel:, sms:, mailto: 링크는 웹 보기 안에서 열 수 없어서 시스템(전화 앱 등)으로 넘김
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            if let url = navigationAction.request.url, ["tel", "sms", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+                UIApplication.shared.open(url)
+                decisionHandler(.cancel)
+                return
+            }
+            decisionHandler(.allow)
+        }
 
         override init() {
             super.init()

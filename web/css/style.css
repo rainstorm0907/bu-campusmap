@@ -698,3 +698,126 @@ button.r-mode:active:not(:disabled) { transform: scale(.98); }
 .adm-floor .opts { margin: 0; flex-wrap: wrap; }
 .adm-del { border: 0; background: none; color: var(--quiet); font-size: 12.5px; }
 .adm-add { border: 1px dashed var(--line); background: none; border-radius: 10px; padding: 9px; color: var(--muted); font-size: 13px; }
+
+/* 학과 사무실 칩, 건물 안내 문장, 사무실 창 */
+/* 누를 수 있는 사무실 칩도 다른 칩과 같은 모양·크기 (끝에 작은 전화 표시만) */
+.fchips .ochip { font: inherit; padding: 5px 12px; border-radius: 999px; border: 1px solid #d6e2f8; background: #f5f8fe; color: #1d4fb4; font-size: 14px; font-weight: 600; line-height: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.fchips .ochip::after { content: ""; width: 12px; height: 12px; background: currentColor; opacity: .55; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.bnotes { list-style: none; margin: 4px 0 10px; padding: 10px 12px; background: #f5f7fb; border-radius: 12px; font-size: 13px; color: #4b5563; }
+.bnotes li + li { margin-top: 4px; }
+#officeModal .office { padding: 22px 20px 18px; }
+#officeModal .office h2 { margin: 0 0 6px; font-size: 18px; }
+#officeModal .o-room { margin: 0 0 10px; font-weight: 700; }
+#officeModal .o-tels { list-style: none; margin: 0; padding: 0; }
+#officeModal .o-tels a { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; margin-top: 8px; border: 1px solid #e1e6ee; border-radius: 12px; color: inherit; text-decoration: none; }
+#officeModal .o-tels b { color: #1f5fd7; font-size: 13px; }
+#officeModal .o-tels a:focus { outline: none; }
+#officeModal .o-tels a:active { background: #f5f8ff; }
+#officeModal .modal-actions { margin-top: 14px; }
+
+/* 분실물 위치: 핀 찍기 / 건물로 적기 */
+.where { margin: 4px 0 12px; }
+.where-label { display: block; font-size: 13px; font-weight: 700; color: #4b5563; margin-bottom: 6px; }
+.where .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.where .seg button { font: inherit; font-size: 13px; font-weight: 700; padding: 9px 0; border-radius: 10px; border: 1px solid #d6dce6; background: #fff; color: #4b5563; }
+.where .seg button.on { border-color: #1f5fd7; background: #eef4ff; color: #1f5fd7; }
+.where .pin-btn { width: 100%; font: inherit; font-size: 14px; font-weight: 700; padding: 11px 0; border-radius: 12px; border: 1px dashed #1f5fd7; background: #f5f8ff; color: #1f5fd7; }
+.where .pin-text { margin: 6px 2px 0; font-size: 12px; color: #8a93a3; }
+.where .pin-text.ok { color: #0f9d6b; font-weight: 700; }
+.where .pin-text.bad { color: #d64545; font-weight: 700; }
+.where .near { display: flex; gap: 16px; margin-top: 6px; font-size: 14px; }
+.where .near label { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.row .lpin { display: block; color: #1f5fd7; font-weight: 700; margin-top: 2px; }
+
+/* 지도 위 분실물 핀 (끝이 좌표에 오게) */
+.lost-pin { position: relative; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.lost-pin span { background: #e23e3e; color: #fff; font-size: 12px; font-weight: 800; padding: 4px 9px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.lost-pin i { width: 3px; height: 16px; background: #e23e3e; border-radius: 2px; }
+.lost-pin i::after { content: ""; position: absolute; bottom: -3px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #e23e3e; border: 2px solid #fff; box-sizing: border-box; }
+
+/* 핀 고르는 중: 화면 가운데 고정 핀 + 아래 확인 막대 */
+#pickPin { position: fixed; z-index: 60; display: none; pointer-events: none; }
+#pickPin.show { display: block; }
+#pickBar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 61; display: none; background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, .18); }
+body.picking #pickBar { display: block; }
+body.picking .fab, body.picking #fixReport { visibility: hidden; }
+#pickBar p { margin: 0 0 10px; font-size: 13px; color: #374151; }
+#pickBar div { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+#pickBar button { font: inherit; font-weight: 700; padding: 11px 0; border-radius: 12px; border: 1px solid #d6dce6; background: #fff; }
+#pickBar button.primary-btn { background: #1f5fd7; border-color: #1f5fd7; color: #fff; }
+.where .near label { flex-direction: row; margin: 0; }
+.where .near input { width: auto; margin: 0; padding: 0; accent-color: #1f5fd7; }
+
+/* 분실물 사진 고르기 */
+.photo-field { margin: 2px 0 6px; }
+.photo-pick { display: block !important; cursor: pointer; }
+.photo-pick input { display: none; }
+.photo-pick span { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border: 1px dashed #c3cbd8; border-radius: 12px; color: #5b6472; font-size: 14px; font-weight: 700; background: #fafbfd; }
+.photo-pick span.has { height: auto; padding: 8px; justify-content: flex-start; border-style: solid; }
+.photo-pick span img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+.photo-pick span em { font-style: normal; color: #1f5fd7; font-size: 13px; }
+
+/* 분실물 목록 줄 */
+.lrow .lthumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: #eef1f5; }
+.pill.sm { font-size: 11px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
+
+/* 분실물 상세 */
+#lostDetail { padding: 0; overflow: hidden; }
+.ldet-img { display: block; width: 100%; max-height: 46vh; object-fit: cover; background: #eef1f5; }
+.ldet-noimg { height: 88px; display: flex; align-items: center; justify-content: center; background: #f3f5f8; color: #8a93a3; font-size: 13px; font-weight: 700; }
+.ldet-body { padding: 16px 20px 18px; }
+.ldet-body h2 { margin: 8px 0 12px; font-size: 19px; }
+.ldet-body dl { display: grid; grid-template-columns: 70px 1fr; gap: 8px 10px; margin: 0; font-size: 14px; }
+.ldet-body dt { color: #8a93a3; font-weight: 600; }
+.ldet-body dd { margin: 0; font-weight: 600; }
+.ldet-desc { margin: 12px 0 0; padding: 10px 12px; background: #f5f7fb; border-radius: 10px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.ldet-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+.ldet-acts .btn { font: inherit; font-size: 14px; font-weight: 700; padding: 10px 14px; border-radius: 10px; border: 1px solid #d6dce6; background: #fff; }
+.ldet-acts .btn.pri { background: #1f5fd7; border-color: #1f5fd7; color: #fff; }
+
+/* 학식: 뷔페 / 단품 메뉴 */
+.seg.food-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }
+.seg.food-mode button { font: inherit; font-size: 14px; font-weight: 700; padding: 9px 0; border-radius: 10px; border: 1px solid #d6dce6; background: #fff; color: #4b5563; }
+.seg.food-mode button.on { border-color: #1f5fd7; background: #eef4ff; color: #1f5fd7; }
+.food-help { margin: 0 0 8px; font-size: 13px; }
+/* 오늘 메뉴 한 줄 */
+.cafe .menu-line { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; color: #1d1d1f; word-break: keep-all; }
+.cafe .menu-line .sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: #b5bcc8; margin: 0 8px; vertical-align: middle; }
+/* 선호도 */
+.cafe .pop { margin: 8px 0 0; padding: 7px 10px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+.cafe .pop span { font-weight: 600; opacity: .7; }
+.cafe .pop.hot { background: #fff1e8; color: #c2410c; }
+.cafe .pop.mid { background: #f1f5f9; color: #475569; }
+.cafe .pop.low { background: #eef2ff; color: #4338ca; }
+.cafe .pop.none { background: #f6f7f9; color: #8a93a3; font-weight: 600; }
+.cafe .vote-help { margin: 8px 0 2px; font-size: 12.5px; color: #8a93a3; }
+/* 단품 메뉴 */
+.cafe .cafe-desc { margin: 8px 0 6px; font-size: 13.5px; color: #4b5563; line-height: 1.55; }
+.cafe .fmenu { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.cafe .fmenu li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #eef1f5; font-size: 14px; }
+.cafe .fmenu li b { font-weight: 700; color: #1d4fb4; white-space: nowrap; }
+.cafe .more { margin: 6px 0 0; font-size: 12.5px; }
+
+/* 검색창: 뒤로가기, 지우기(X), 최근 검색 */
+.search .search-back, .search .search-clear { border: 0; background: none; padding: 4px; margin: 0; display: flex; align-items: center; color: #374151; cursor: pointer; flex: none; }
+.search .search-back[hidden], .search .search-clear[hidden] { display: none; }
+.search.with-back .search-ic { display: none; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.recent { margin-top: 8px; background: #fff; border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .14); padding: 8px 6px; max-height: 50vh; overflow: auto; }
+.recent[hidden] { display: none; }
+.recent-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px 8px; font-size: 13px; }
+.recent-head button { border: 0; background: none; color: #8a93a3; font: inherit; font-size: 12.5px; }
+.recent ul { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; align-items: center; }
+.recent .recent-q { flex: 1; display: flex; align-items: center; gap: 10px; border: 0; background: none; font: inherit; font-size: 15px; text-align: left; padding: 10px; border-radius: 10px; color: #1d1d1f; }
+.recent .recent-q:active { background: #f3f5f8; }
+.recent .recent-x { border: 0; background: none; color: #a3a9b3; font-size: 20px; padding: 6px 12px; }
+.recent-empty { margin: 0; padding: 14px 10px; color: #8a93a3; font-size: 14px; }
+
+/* 식당 하나 화면 */
+.cafe-view .cv-head { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; }
+.cafe-view .cv-back { border: 0; background: none; padding: 6px; display: flex; color: #1d1d1f; }
+.cafe-view .cv-head h2 { margin: 0; font-size: 20px; }
+.cafe-view .cv-head small { color: #8a93a3; font-size: 13px; }
+/* 식당 칩: 누르면 식당 화면 (전화 아이콘 대신 › ) */
+.fchips .cchip::after { -webkit-mask: none; mask: none; background: none; content: "›"; width: auto; height: auto; font-size: 16px; line-height: 1; opacity: .6; }
