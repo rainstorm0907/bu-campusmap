@@ -42,7 +42,7 @@
   const hasPin = (l) => l.lat != null && l.lng != null;
   const lostWhere = (l) => {
     const name = buildingName(l.buildingId);
-    if (hasPin(l)) return l.place || (name ? `${name} 근처` : "지도에 표시한 곳");   // 상세 위치를 적었으면 그것만
+    if (hasPin(l)) return [name && `${name} 근처`, l.place].filter(Boolean).join(", ") || "지도에 표시한 곳";
     return [name, l.place].filter(Boolean).join(" ");
   };
 
@@ -165,9 +165,9 @@
       return chips + `<p class="quiet note">올린 지 30일이 지난 분실물 글은 자동으로 정리돼요.</p>` + (lost.length ? `<ul class="rows">${lost.map((l) => `<li class="row">
           ${l.imageUrl ? `<a href="${esc(l.imageUrl)}" target="_blank" title="사진 크게 보기"><img class="thumb" src="${esc(l.imageUrl)}" alt="${esc(l.title)} 사진" /></a>` : ""}
           <div><small>${l.type === "found" ? "주웠어요" : "잃어버렸어요"} · ${esc(lostWhere(l))} · ${shortDate(l.date)}</small>
-            <p><b>${esc(l.title)}</b>${l.desc ? ` ${esc(l.desc)}` : ""}</p>
+            <p><b>${esc(l.title)}</b>${l.desc ? ` ${esc(l.desc)}` : ""}</p>${l.contact ? `<small>연락: ${esc(l.contact)}</small>` : ""}
             ${hasPin(l) ? `<a class="pin-link" href="./?admin&lost=${l.id}">지도에서 위치 보기</a>` : ""}
-            <div class="acts small"><button class="btn danger" data-act="lost-del" data-id="${l.id}">삭제</button></div></div></li>`).join("")}</ul>`
+            <div class="acts small"><button class="btn pri" data-act="lost-done" data-id="${l.id}">찾아감</button><button class="btn danger" data-act="lost-del" data-id="${l.id}">삭제</button></div></div></li>`).join("")}</ul>`
         : `<div class="empty">찾는 중인 분실물이 없어요</div>`);
     }
     if (state.inbox === "reviews") {
