@@ -2,6 +2,10 @@
 // Secrets.xcconfig.example 을 복사해서 Secrets.xcconfig 를 만드세요.
 PRODUCT_BUNDLE_IDENTIFIER = com.example.campusmap
 
+// 서버(API) 주소. xcconfig 에서는 // 가 주석이라 http:/$()/ 로 적습니다.
+// 실제 아이폰에서는 Secrets.xcconfig 에 맥 IP 주소로 다시 적어 주세요 (예: http:/$()/192.168.0.69:8000)
+CAMPUS_API_BASE = http:/$()/localhost:8000
+
 // 네이버 클라우드 콘솔 > Application 의 Client ID (Mobile Dynamic Map 을 켜고, 위 번들 ID 를 등록해야 함)
 // 비워두면 앱도 임시 지도로 동작합니다.
 NAVER_MAP_NCP_KEY_ID =
