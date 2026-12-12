@@ -92,7 +92,7 @@ const BUILDINGS = [
   { id: "johyung", name: "조형관", lat: 36.840894, lng: 127.188438, type: "art", floors: [fl("1층", ["cafe", "convenience"], "", ["CU"]), fl("2층", ["restroom"])] },
   { id: "mokyang", name: "목양관", lat: 36.840874, lng: 127.183654, type: "lecture", floors: [fl("1층", ["restroom"]), fl("2층", ["printer"])] },
   { id: "bokji", name: "학생복지관", aliases: ["복지관"], lat: 36.840597, lng: 127.182496, type: "food",
-    floors: [fl("지하 1층", [], "", ["밀겨울"]), fl("1층", ["cafe"]), fl("2층", ["convenience", "printer", "restroom"], "", ["세븐일레븐"])],
+    floors: [fl("지하 1층", [], "", ["밀겨울"]), fl("1층", ["cafe", "convenience"], "", ["카페", "세븐일레븐"]), fl("2층", ["printer", "restroom"])],
     crowd: { label: "조금 붐벼요", minutesAgo: 5, confirms: 7 } },
   { id: "jinri", name: "진리관", lat: 36.840169, lng: 127.184518, type: "lecture", levels: [5, 1], elevator: false,
     floors: [fl("1층", ["atm"], "", ["서점", "문구점", "신한은행", "우편취급국", "보건실"]), fl("지하 1층", ["convenience"], "", ["CU"])] },
@@ -103,12 +103,12 @@ const BUILDINGS = [
     floors: [fl("지하 1층", [], "", ["학교생활상담센터", "도서관"]), fl("1층", ["atm"], "학사지원팀", ["신한은행 ATM", "KB국민은행 ATM"]),
       fl("3층", ["printer"]), fl("6층", ["convenience", "printer"], "", ["CU 편의점", "프린터"])] },
   { id: "jihye", name: "지혜관", lat: 36.838751, lng: 127.184338, type: "lecture",
-    floors: [fl("1층", ["printer", "cafe"]), fl("2층", ["convenience"], "", ["CU"])],
+    floors: [fl("1층", ["printer", "cafe"]), fl("3층", ["convenience"], "", ["CU"])],
     crowd: { label: "조금 붐벼요", minutesAgo: 5, confirms: 7 },
     issues: [{ facility: "printer", floor: "1층", count: 2, minutesAgo: 10 }],
     rating: { score: 4.1, parts: [["시설 상태", 4.2], ["깨끗함", 4.3], ["자리 여유", 2.6]],
       reviews: [["2026학년도 2학기, 3일 전", "2층에 콘센트가 많아서 좋아요"], ["2026학년도 2학기, 1주 전", "1층 프린터가 자주 멈춰요. 2층이 조용해요"]] } },
-  { id: "art", name: "예술대학동", lat: 36.838723, lng: 127.187577, type: "art", floors: [fl("1층", ["restroom"])] },
+  { id: "art", name: "예술대학동", lat: 36.838723, lng: 127.187577, type: "art", floors: [fl("1층", ["restroom"]), fl("5층", ["convenience"], "", ["CU"])] },
   { id: "jayu", name: "자유관", lat: 36.838462, lng: 127.183223, type: "lecture", floors: [fl("1층", ["printer"])] },
   { id: "library", name: "백석학술정보관", aliases: ["도서관", "학술정보관"], lat: 36.837766, lng: 127.184041, type: "library",
     floors: [fl("1층", ["cafe", "printer"], "대출, 반납"), fl("2층", [], "", ["도서관"]), fl("3층", [], "", ["도서관"]), fl("4층", [], "", ["도서관"]), fl("5층", [], "", ["도서관"])] },
@@ -116,7 +116,7 @@ const BUILDINGS = [
     floors: [fl("1층", ["cafe"], "", ["안골식당", "카페"])] },
   { id: "dorm", name: "백석생활관", aliases: ["생활관", "기숙사"], lat: 36.842568, lng: 127.185143, type: "dorm",
     floors: [fl("1층", [], "", ["백석생활관 식당"]), fl("2층", ["convenience"], "", ["GS25"])] },
-  { id: "changjo", name: "창조관", lat: 36.837402, lng: 127.182419, type: "lecture", floors: [fl("1층", [], "", ["창조관 식당"]), fl("4층", ["printer"], "실습실"), fl("8층", ["convenience"], "", ["GS25"])] },
+  { id: "changjo", name: "창조관", lat: 36.837402, lng: 127.182419, type: "lecture", floors: [fl("1층", ["convenience"], "", ["창조관 식당", "GS25"]), fl("4층", ["printer"], "실습실")] },
 ];
 
 /**
@@ -272,18 +272,19 @@ const CAFE_INFO = {
  * - brand: "CU" | "GS25" | "세븐일레븐" | "이마트24"
  * - buildingId: 지도에 있는 건물. 지도에 없는 건물이면 비우고 building 에 이름만 적음
  * - hours: 확인된 것만 (모르면 비워 둠 → 영업 중 표시 안 함)
- * 2026-11-27 카카오맵 장소 정보 + 팀원 확인으로 정리. 지혜관 CU 는 카카오맵에 3층 309호로 나오지만 팀원 확인대로 2층.
+ * 2026-12-12 교내 편의점 안내(조원 제공 자료)로 최신화: 지혜관 CU 3층, 예술대학동 CU 5층, 창조관 GS25 1층, 학생복지관 세븐일레븐 1층.
+ * 백석학술정보관 지하 1층 세븐일레븐은 폐업해 뺌, 자유관 GS25 는 안내에 없어 뺌.
  * 건물 층 정보(BUILDINGS 의 floors)와 server/seed.py 에도 같은 위치가 들어 있어요.
  */
 const CONVENIENCE_STORES = [
   { brand: "CU", buildingId: "jinri", floor: "지하 1층", hours: "" },
-  { brand: "CU", buildingId: "jihye", floor: "2층", hours: "" },
+  { brand: "CU", buildingId: "jihye", floor: "3층", hours: "" },
   { brand: "CU", buildingId: "bonbu", floor: "6층", hours: "" },
   { brand: "CU", buildingId: "johyung", floor: "1층", hours: "" },
+  { brand: "CU", buildingId: "art", floor: "5층", hours: "" },
   { brand: "GS25", buildingId: "dorm", floor: "2층", hours: "07:00 ~ 23:00" },
-  { brand: "GS25", buildingId: "changjo", floor: "8층", hours: "" },
-  { brand: "GS25", buildingId: "jayu", floor: "", hours: "" },
-  { brand: "세븐일레븐", buildingId: "bokji", floor: "2층", hours: "" },
+  { brand: "GS25", buildingId: "changjo", floor: "1층", hours: "" },
+  { brand: "세븐일레븐", buildingId: "bokji", floor: "1층", hours: "" },
   { brand: "이마트24", buildingId: "", building: "은혜관", floor: "1층", hours: "" },
 ];
 
@@ -304,8 +305,8 @@ const ATMS = [
 ];
 
 const LOST_ITEMS = [
-  { id: "l1", type: "found", title: "파란색 텀블러", buildingId: "library", place: "3층 열람실", desc: "", contact: "도서관 안내데스크", date: "2026-11-08" },
-  { id: "l2", type: "lost", title: "학생증", buildingId: "jihye", place: "2층 편의점 근처", desc: "이름 김OO", contact: "오픈채팅", date: "2026-11-07" },
+  { id: "l1", type: "found", title: "파란색 텀블러", buildingId: "library", place: "3층 열람실", desc: "", contact: "도서관 안내데스크", date: "2026-12-10" },
+  { id: "l2", type: "lost", title: "학생증", buildingId: "jihye", place: "3층 편의점 근처", desc: "이름 김OO", contact: "오픈채팅", date: "2026-12-11" },
 ];
 
 const REPORTS = [];
